@@ -158,7 +158,7 @@ internal sealed class CanvasView : FrameworkElement
         if (_panFrom is not null && (e.ChangedButton == MouseButton.Middle || e.ChangedButton == MouseButton.Left))
         {
             _panFrom = null;
-            ReleaseMouseCapture();
+            ReleaseOwnCapture();
             Cursor = SpacePan ? Cursors.Hand : null;
             return;
         }
@@ -167,12 +167,11 @@ internal sealed class CanvasView : FrameworkElement
         if (Tool is not { IsBusy: true } tool)
         {
             // A click the tool finished on press (Shift+click toggle, double click): just let the mouse go.
-            if (IsMouseCaptured)
-                ReleaseMouseCapture();
+            ReleaseOwnCapture();
             return;
         }
         tool.PointerUp(View.ToScene(e.GetPosition(this)), Keyboard.Modifiers);
-        ReleaseMouseCapture();
+        ReleaseOwnCapture();
         var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(_dragStarted);
         if (elapsed.TotalMilliseconds > 200 && _dragFrames > 1)
             SnapPlan.App.Infrastructure.Log.Info($"Drag: {_dragFrames} frames in {elapsed.TotalMilliseconds:F0} ms " +
@@ -183,8 +182,27 @@ internal sealed class CanvasView : FrameworkElement
     {
         base.OnLostMouseCapture(e);
         _panFrom = null;
-        if (Tool is { IsBusy: true } tool)
+        // Only a capture taken away from us (Alt+Tab, a dialog) aborts the tool. Releasing it ourselves after a
+        // click must not: click-by-click tools (contour, cloud) stay busy between clicks.
+        if (!_releasingCapture && Tool is { IsBusy: true } tool)
             tool.Cancel();
+    }
+
+    private bool _releasingCapture;
+
+    private void ReleaseOwnCapture()
+    {
+        if (!IsMouseCaptured)
+            return;
+        _releasingCapture = true;
+        try
+        {
+            ReleaseMouseCapture();
+        }
+        finally
+        {
+            _releasingCapture = false;
+        }
     }
 
     /// <summary>

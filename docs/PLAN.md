@@ -21,14 +21,16 @@
 **Готово:** `dotnet --list-sdks` показывает 10.x; репозиторий инициализирован.
 
 ## M0. Каркас
-- [ ] Solution: `EskizShot.Core`, `EskizShot.App`, `tests/EskizShot.Core.Tests`; `Directory.Build.props` (net10.0, nullable, C# 14, warnings as errors в Core)
+- [ ] Solution `EskizShot.slnx`: `EskizShot.Core`, `EskizShot.App`, `tests/EskizShot.Core.Tests` (xUnit v3); `global.json`; `Directory.Build.props` (nullable, warnings as errors)
 - [ ] `app.manifest` с Per-Monitor V2
-- [ ] Single-instance (именованный mutex; повторный запуск — сообщение/активация)
-- [ ] Иконка в трее (H.NotifyIcon.Wpf), меню: Настройки, Выход
-- [ ] Глобальный хоткей `RegisterHotKey` (Ctrl+Shift+W), уведомление при конфликте
-- [ ] `settings.json` в `%APPDATA%\EskizShot\` (загрузка/сохранение, значения по умолчанию)
-- [ ] Ресурсный файл для русских строк UI
-- [ ] Тесты: настройки (сериализация/дефолты)
+- [ ] Single-instance (именованный mutex); повторный запуск exe просит запущенную копию сделать захват
+- [ ] Иконка в трее (H.NotifyIcon.Wpf, временная иконка), меню: Open settings, Reload settings, Exit
+- [ ] Глобальный хоткей `RegisterHotKey` (Ctrl+Shift+W), разбор строки хоткея в Core, уведомление при конфликте
+- [ ] `settings.json` в `%APPDATA%\EskizShot\`: version, hotkey; атомарная запись; битый файл → `settings.bad.json` + дефолты
+- [ ] Строки UI (английский) в одном классе `Strings`
+- [ ] Лог в `%LOCALAPPDATA%\EskizShot\logs\`
+- [ ] `.gitattributes`
+- [ ] Тесты: разбор хоткея, загрузка/сохранение настроек
 
 **Готово:** приложение в трее, хоткей показывает тестовое уведомление, второй экземпляр не запускается, `dotnet test` зелёный.
 

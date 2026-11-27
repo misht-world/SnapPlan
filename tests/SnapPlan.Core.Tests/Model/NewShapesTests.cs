@@ -25,7 +25,7 @@ public class TextShapeTests
     {
         var t = TextShape.Create(Style, new PointD(100, 50), "Hello\nworld", new FakeMeasurer());
         Assert.Equal(new SizeD(30, 24), t.Size);
-        Assert.Equal(new RectD(97, 47, 36, 30), t.Frame); // padding = 0.3 · 10
+        Assert.Equal(new RectD(97, 49, 36, 26), t.Frame); // padding 0.3·10 left/right, 0.1·10 top/bottom
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class LeaderShapeTests
         var right = Leader(new PointD(0, 50), new PointD(100, 44));          // text to the right
         Assert.Equal(new PointD(97, 50), right.Attach);                       // middle of the left side
         var below = Leader(new PointD(0, 0), new PointD(100, 100));           // text down-right
-        Assert.Equal(right.Frame.TopLeft with { X = 97, Y = 97 }, below.Attach); // top-left corner
+        Assert.Equal(new PointD(97, 99), below.Attach); // top-left corner
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class LeaderShapeTests
         var l = Leader(new PointD(0, 50), new PointD(100, 44));
         var moved = (LeaderShape)l.MoveHandle(1, new PointD(197, 141), constrain: false);
         Assert.Equal(new PointD(0, 50), moved.Anchor);
-        Assert.Equal(new PointD(200, 144), moved.Position);
+        Assert.Equal(new PointD(200, 142), moved.Position);
     }
 
     [Fact]
@@ -221,5 +221,20 @@ public class FilledShapesTests
         Assert.True(c.HitTest(apex, 2));
         Assert.False(c.HitTest(new PointD(100, 50), 2));
         Assert.True(c.Bounds.Top < 0); // arcs bulge above the top edge
+    }
+}
+
+public class DrawOrderTests
+{
+    [Fact]
+    public void Text_and_leaders_are_drawn_last_keeping_their_own_order()
+    {
+        var style = ShapeStyle.Default(1) with { Halo = false };
+        var text = TextShape.Create(style, new PointD(0, 0), "T", new FakeMeasurer());
+        var rect1 = RectangleShape.FromDrag(style, new PointD(0, 0), new PointD(10, 10), false);
+        var leader = new LeaderShape(Guid.NewGuid(), style, new PointD(0, 0), new PointD(20, 20), "L", default).Relayout(new FakeMeasurer());
+        var rect2 = RectangleShape.FromDrag(style, new PointD(5, 5), new PointD(15, 15), false);
+
+        Assert.Equal([rect1, rect2, text, leader], Scene.InDrawOrder([text, rect1, leader, rect2]));
     }
 }

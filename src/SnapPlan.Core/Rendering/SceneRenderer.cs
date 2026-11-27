@@ -20,9 +20,16 @@ public static class SceneRenderer
         if (fade.Enabled && fade.Intensity > 0)
             renderer.FillRectangle(scene.ImageBounds, Color32.FromHex("#FFFFFF").WithAlpha((byte)Math.Round(fade.Intensity * 255)));
 
-        foreach (var shape in shapes ?? scene.Shapes)
+        foreach (var shape in Scene.InDrawOrder(shapes ?? scene.Shapes))
             DrawShape(scene, renderer, shape);
         renderer.PopClip();
+    }
+
+    /// <summary>Draws only the given shapes (in draw order), without canvas or screenshot: e.g. a drag preview of copies.</summary>
+    public static void RenderShapes(Scene scene, IRenderer renderer, IEnumerable<Shape> shapes)
+    {
+        foreach (var shape in Scene.InDrawOrder(shapes))
+            DrawShape(scene, renderer, shape);
     }
 
     private static void DrawShape(Scene scene, IRenderer renderer, Shape shape)

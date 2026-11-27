@@ -39,13 +39,21 @@ public sealed record TextShape(Guid Id, ShapeStyle Style, PointD Position, strin
 /// <summary>The text block shared by text labels and leaders: padding, frame (plate) and parts.</summary>
 public static class TextFrame
 {
-    /// <summary>Plate padding relative to the font size.</summary>
+    /// <summary>Plate padding relative to the font size, left/right.</summary>
     public const double PaddingRatio = 0.3;
+
+    /// <summary>
+    /// Top/bottom padding: smaller, because the measured line height already includes the font's own spacing
+    /// (so a leader coming from above or below ends close to the letters).
+    /// </summary>
+    public const double VerticalPaddingRatio = 0.1;
 
     public static double Padding(ShapeStyle style) => style.FontSize * PaddingRatio;
 
+    public static double VerticalPadding(ShapeStyle style) => style.FontSize * VerticalPaddingRatio;
+
     public static RectD Frame(PointD position, SizeD size, ShapeStyle style) =>
-        new RectD(position.X, position.Y, size.Width, size.Height).Inflate(Padding(style));
+        new RectD(position.X, position.Y, size.Width, size.Height).Inflate(Padding(style), VerticalPadding(style));
 
     /// <summary>Measured size of <paramref name="text"/>; an empty text still has one line's height.</summary>
     public static SizeD Measure(string text, ShapeStyle style, ITextMeasurer measurer)

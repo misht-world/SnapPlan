@@ -15,11 +15,25 @@ public sealed record ArrowShape(Guid Id, ShapeStyle Style, PointD Start, PointD 
     /// <summary>Depth of the open "V" relative to <see cref="HeadLength"/>; its wings are then ≈0.85 of it.</summary>
     private const double OpenHeadLengthRatio = 0.6;
 
-    /// <summary>A straight arrow from a drag; with <paramref name="constrain"/> the angle snaps to 15°.</summary>
-    public static ArrowShape FromDrag(ShapeStyle style, PointD start, PointD end, bool constrain)
+    /// <summary>
+    /// An arrow from a drag; with <paramref name="constrain"/> the angle snaps to 15°. <paramref name="bend"/> (see
+    /// <see cref="Bend"/>) repeats the last arrow's curve; null = straight.
+    /// </summary>
+    public static ArrowShape FromDrag(ShapeStyle style, PointD start, PointD end, bool constrain, PointD? bend = null)
     {
         var e = constrain ? Angles.Snap(start, end) : end;
-        return new ArrowShape(Guid.NewGuid(), style, start, Midpoint(start, e), e);
+        var mid = bend is { } b ? FromChordCoordinates(start, e, b.X, b.Y) : Midpoint(start, e);
+        return new ArrowShape(Guid.NewGuid(), style, start, mid, e);
+    }
+
+    /// <summary>The bend as the mid point's position along (X) and across (Y) the chord, in chord lengths.</summary>
+    public PointD Bend
+    {
+        get
+        {
+            var (u, v) = ChordCoordinates(Start, End, Mid);
+            return new PointD(u, v);
+        }
     }
 
     public QuadraticBezier Curve => QuadraticBezier.Through(Start, Mid, End);

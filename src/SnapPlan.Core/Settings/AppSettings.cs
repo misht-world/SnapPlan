@@ -1,3 +1,4 @@
+using SnapPlan.Core.Geometry;
 using SnapPlan.Core.Model;
 
 namespace SnapPlan.Core.Settings;
@@ -21,42 +22,20 @@ public sealed record AppSettings
     /// <summary>Canvas background preset name (<see cref="Model.CanvasBackground"/>).</summary>
     public string CanvasBackground { get; init; } = nameof(Model.CanvasBackground.White);
 
-    public string StyleColor { get; init; } = ShapeStyle.DefaultColor.ToString();
+    /// <summary>Remembered style per kind of mark (keys: <see cref="ShapeKind"/> names).</summary>
+    public Dictionary<string, StyleSettings> Styles { get; init; } = [];
 
-    public double StyleWidth { get; init; } = ShapeStyle.DefaultWidthDip;
+    /// <summary>Last arrow bend: mid point along (U) and across (V) the chord, as fractions of its length.</summary>
+    public double ArrowBendU { get; init; } = EditorPreferences.StraightBend.X;
 
-    public bool StyleDashed { get; init; }
-
-    public bool HaloEnabled { get; init; } = true;
-
-    public string HaloColor { get; init; } = ShapeStyle.HaloWhite.ToString();
+    public double ArrowBendV { get; init; } = EditorPreferences.StraightBend.Y;
 
     public double FadeIntensity { get; init; } = FadeSettings.DefaultIntensity;
 
-    /// <summary>Arrowhead kind name (<see cref="Model.ArrowHead"/>).</summary>
-    public string ArrowHead { get; init; } = nameof(Model.ArrowHead.Filled);
-
-    public bool ArrowBothEnds { get; init; }
-
-    public string FontFamily { get; init; } = ShapeStyle.DefaultFont;
-
-    public double FontSize { get; init; } = ShapeStyle.DefaultFontSizeDip;
-
-    /// <summary>White plate under text and leader labels.</summary>
-    public bool TextPlate { get; init; } = true;
-
-    /// <summary>Leader end name (<see cref="Model.LeaderEnd"/>).</summary>
-    public string LeaderEnd { get; init; } = nameof(Model.LeaderEnd.Dot);
-
-    /// <summary>Fill kind name (<see cref="Model.FillKind"/>).</summary>
-    public string Fill { get; init; } = nameof(FillKind.None);
-
-    public double FillOpacity { get; init; } = ShapeStyle.DefaultFillOpacity;
+    public bool FadeGrayscale { get; init; }
 
     /// <summary>Sketch (hand-drawn) look for new captures.</summary>
     public bool Sketch { get; init; }
-
-    public bool FadeGrayscale { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public Model.CanvasBackground CanvasBackgroundOrDefault =>
@@ -66,47 +45,103 @@ public sealed record AppSettings
 
     public EditorPreferences ToPreferences()
     {
-        var d = EditorPreferences.Default;
+        var styles = new Dictionary<ShapeKind, StyleDip>();
+        foreach (var (name, settings) in Styles)
+        {
+            if (Enum.TryParse<ShapeKind>(name, ignoreCase: true, out var kind) && Enum.IsDefined(kind) && settings is not null)
+                styles[kind] = settings.ToStyleDip();
+        }
+        static double Finite(double v, double fallback, double max) => double.IsFinite(v) ? Math.Clamp(v, -max, max) : fallback;
         return new EditorPreferences(
             CanvasBackgroundOrDefault,
-            ParseColor(StyleColor, d.Color),
-            EditorPreferences.Widths.Contains(StyleWidth) ? StyleWidth : d.WidthDip,
-            StyleDashed,
-            HaloEnabled,
-            ParseColor(HaloColor, d.HaloColor),
-            Math.Clamp(double.IsFinite(FadeIntensity) ? FadeIntensity : d.FadeIntensity, 0, FadeSettings.MaxIntensity),
+            styles,
+            Math.Clamp(double.IsFinite(FadeIntensity) ? FadeIntensity : FadeSettings.DefaultIntensity, 0, FadeSettings.MaxIntensity),
             FadeGrayscale,
-            Enum.TryParse<Model.ArrowHead>(ArrowHead, ignoreCase: true, out var head) && Enum.IsDefined(head) ? head : d.Head,
-            ArrowBothEnds,
-            string.IsNullOrWhiteSpace(FontFamily) ? d.FontFamily : FontFamily.Trim(),
-            double.IsFinite(FontSize) && FontSize is >= 6 and <= 200 ? FontSize : d.FontSizeDip,
-            TextPlate,
-            Enum.TryParse<Model.LeaderEnd>(LeaderEnd, ignoreCase: true, out var end) && Enum.IsDefined(end) ? end : d.LeaderEnd,
-            Enum.TryParse<FillKind>(Fill, ignoreCase: true, out var fill) && Enum.IsDefined(fill) ? fill : d.Fill,
-            double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : d.FillOpacity,
-            Sketch);
+            Sketch,
+            new PointD(Finite(ArrowBendU, 0.5, 2), Finite(ArrowBendV, 0, 2)));
     }
+
+    /// <summary>Value equality, including the per-kind style dictionary's contents.</summary>
+    public bool Equals(AppSettings? other) =>
+        other is not null
+        && Version == other.Version
+        && Hotkey == other.Hotkey
+        && CanvasBackground == other.CanvasBackground
+        && ArrowBendU.Equals(other.ArrowBendU)
+        && ArrowBendV.Equals(other.ArrowBendV)
+        && FadeIntensity.Equals(other.FadeIntensity)
+        && FadeGrayscale == other.FadeGrayscale
+        && Sketch == other.Sketch
+        && Styles.Count == other.Styles.Count
+        && Styles.All(s => other.Styles.TryGetValue(s.Key, out var o) && Equals(s.Value, o));
+
+    public override int GetHashCode() => HashCode.Combine(Version, Hotkey, CanvasBackground, FadeIntensity, Sketch, Styles.Count);
 
     public AppSettings WithPreferences(EditorPreferences p) => this with
     {
         CanvasBackground = p.Background.ToString(),
-        StyleColor = p.Color.ToString(),
-        StyleWidth = p.WidthDip,
-        StyleDashed = p.Dashed,
-        HaloEnabled = p.Halo,
-        HaloColor = p.HaloColor.ToString(),
+        Styles = p.Styles.ToDictionary(s => s.Key.ToString(), s => StyleSettings.From(s.Value)),
+        ArrowBendU = Math.Round(p.ArrowBend.X, 4),
+        ArrowBendV = Math.Round(p.ArrowBend.Y, 4),
         FadeIntensity = Math.Round(p.FadeIntensity, 2),
         FadeGrayscale = p.FadeGrayscale,
-        ArrowHead = p.Head.ToString(),
-        ArrowBothEnds = p.BothEnds,
-        FontFamily = p.FontFamily,
-        FontSize = p.FontSizeDip,
-        TextPlate = p.Plate,
-        LeaderEnd = p.LeaderEnd.ToString(),
-        Fill = p.Fill.ToString(),
-        FillOpacity = Math.Round(p.FillOpacity, 2),
         Sketch = p.Sketch,
     };
+}
+
+/// <summary>One remembered style in settings.json (sizes in DIP); invalid values fall back to the defaults.</summary>
+public sealed record StyleSettings
+{
+    private static readonly StyleDip D = StyleDip.Default;
+
+    public string Color { get; init; } = D.Color.ToString();
+    public double Width { get; init; } = D.WidthDip;
+    public bool Dashed { get; init; }
+    public bool Halo { get; init; } = D.Halo;
+    public string HaloColor { get; init; } = D.HaloColor.ToString();
+    public string ArrowHead { get; init; } = D.Head.ToString();
+    public bool BothEnds { get; init; }
+    public string FontFamily { get; init; } = D.FontFamily;
+    public double FontSize { get; init; } = D.FontSizeDip;
+    public bool Plate { get; init; } = D.Plate;
+    public string LeaderEnd { get; init; } = D.LeaderEnd.ToString();
+    public string Fill { get; init; } = D.Fill.ToString();
+    public double FillOpacity { get; init; } = D.FillOpacity;
+
+    public static StyleSettings From(StyleDip s) => new()
+    {
+        Color = s.Color.ToString(),
+        Width = s.WidthDip,
+        Dashed = s.Dashed,
+        Halo = s.Halo,
+        HaloColor = s.HaloColor.ToString(),
+        ArrowHead = s.Head.ToString(),
+        BothEnds = s.BothEnds,
+        FontFamily = s.FontFamily,
+        FontSize = s.FontSizeDip,
+        Plate = s.Plate,
+        LeaderEnd = s.LeaderEnd.ToString(),
+        Fill = s.Fill.ToString(),
+        FillOpacity = Math.Round(s.FillOpacity, 2),
+    };
+
+    public StyleDip ToStyleDip() => new(
+        ParseColor(Color, D.Color),
+        EditorPreferences.Widths.Contains(Width) ? Width : D.WidthDip,
+        Dashed,
+        Halo,
+        ParseColor(HaloColor, D.HaloColor),
+        ParseEnum(ArrowHead, D.Head),
+        BothEnds,
+        string.IsNullOrWhiteSpace(FontFamily) ? D.FontFamily : FontFamily.Trim(),
+        double.IsFinite(FontSize) && FontSize is >= 6 and <= 200 ? FontSize : D.FontSizeDip,
+        Plate,
+        ParseEnum(LeaderEnd, D.LeaderEnd),
+        ParseEnum(Fill, D.Fill),
+        double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : D.FillOpacity);
+
+    private static T ParseEnum<T>(string? text, T fallback) where T : struct, Enum =>
+        Enum.TryParse<T>(text, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : fallback;
 
     private static Color32 ParseColor(string? text, Color32 fallback)
     {

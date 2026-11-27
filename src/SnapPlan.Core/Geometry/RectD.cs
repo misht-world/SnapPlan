@@ -37,7 +37,9 @@ public readonly record struct RectD
 
     public bool IntersectsWith(RectD r) => r.Left <= Right && r.Right >= Left && r.Top <= Bottom && r.Bottom >= Top;
 
-    public RectD Inflate(double amount) => new(X - amount, Y - amount, Width + 2 * amount, Height + 2 * amount);
+    public RectD Inflate(double amount) => Inflate(amount, amount);
+
+    public RectD Inflate(double dx, double dy) => new(X - dx, Y - dy, Width + 2 * dx, Height + 2 * dy);
 
     public RectD Offset(double dx, double dy) => new(X + dx, Y + dy, Width, Height);
 

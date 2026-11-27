@@ -1,0 +1,32 @@
+## .NET build output
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+*.nupkg
+*.snupkg
+
+## Test results
+TestResults/
+*.trx
+coverage*.xml
+*.coverage
+
+## IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+## OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+## Claude Code local settings
+.claude/settings.local.json

@@ -1,0 +1,172 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using SnapPlan.App.Editor.Tools;
+using SnapPlan.App.Rendering;
+using SnapPlan.Core.Geometry;
+using SnapPlan.Core.Rendering;
+using Pen = System.Windows.Media.Pen;
+
+namespace SnapPlan.App.Editor;
+
+/// <summary>
+/// The drawing surface of the editor: pasteboard, canvas (through <see cref="SceneRenderer"/>), selection
+/// chrome and tool feedback. Routes pointer input to the active tool, and handles zoom and panning.
+/// </summary>
+internal sealed class CanvasView : FrameworkElement
+{
+    private const double HandleSizeDip = 7;
+    private const double WheelPanDip = 48;
+
+    private static readonly Pen SelectionPen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(47, 111, 222)), 1) { DashStyle = new DashStyle([4, 3], 0) });
+    private static readonly Pen HandlePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(47, 111, 222)), 1.2));
+    private static readonly Pen CanvasEdgePen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)), 1));
+
+    private readonly EditorSession _session;
+    private Point? _panFrom;
+
+    public CanvasView(EditorSession session, ViewTransform view)
+    {
+        _session = session;
+        View = view;
+        Focusable = false;
+        ClipToBounds = true;
+        _session.Invalidated += InvalidateVisual;
+        View.Changed += () =>
+        {
+            RenderOptions.SetBitmapScalingMode(this, View.Zoom >= 1 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
+            InvalidateVisual();
+        };
+    }
+
+    public ViewTransform View { get; }
+
+    public ITool? Tool { get; set; }
+
+    /// <summary>True while the Space key is held: left drag pans.</summary>
+    public bool SpacePan { get; set; }
+
+    public Brush Pasteboard { get; set; } = Brushes.LightGray;
+
+    /// <summary>Canvas area as currently drawn (with previews), in scene pixels.</summary>
+    public PixelRect CurrentCanvas => _session.Scene.CanvasBoundsFor(_session.VisibleShapes);
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        dc.DrawRectangle(Pasteboard, null, new Rect(0, 0, ActualWidth, ActualHeight));
+
+        var shapes = _session.VisibleShapes.ToList();
+        var canvas = _session.Scene.CanvasBoundsFor(shapes);
+
+        dc.PushTransform(new MatrixTransform(View.Matrix));
+        SceneRenderer.Render(_session.Scene, new WpfRenderer(dc, _session.Image), canvas, shapes);
+        dc.Pop();
+
+        var edge = View.ToView(RectD.FromPixels(canvas));
+        edge.Inflate(0.5, 0.5);
+        dc.DrawRectangle(null, CanvasEdgePen, edge);
+
+        DrawSelection(dc, shapes);
+        Tool?.RenderOverlay(dc, View);
+    }
+
+    private void DrawSelection(DrawingContext dc, List<SnapPlan.Core.Model.Shape> shapes)
+    {
+        var selected = shapes.Where(s => _session.IsSelected(s.Id)).ToList();
+        foreach (var s in selected)
+        {
+            var r = View.ToView(s.VisualBounds);
+            r.Inflate(3, 3);
+            dc.DrawRectangle(null, SelectionPen, r);
+        }
+        if (selected.Count != 1)
+            return;
+        foreach (var h in selected[0].Handles)
+        {
+            var c = View.ToView(h);
+            dc.DrawRectangle(Brushes.White, HandlePen, new Rect(c.X - HandleSizeDip / 2, c.Y - HandleSizeDip / 2, HandleSizeDip, HandleSizeDip));
+        }
+    }
+
+    protected override void OnMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseDown(e);
+        var pos = e.GetPosition(this);
+        if (e.ChangedButton == MouseButton.Middle || (e.ChangedButton == MouseButton.Left && SpacePan))
+        {
+            _panFrom = pos;
+            Cursor = Cursors.ScrollAll;
+            CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+        if (e.ChangedButton != MouseButton.Left || Tool is null)
+            return;
+        CaptureMouse();
+        Tool.PointerDown(View.ToScene(pos), Keyboard.Modifiers);
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        var pos = e.GetPosition(this);
+        if (_panFrom is { } from)
+        {
+            View.Pan(pos - from);
+            _panFrom = pos;
+            return;
+        }
+        if (Tool is null)
+            return;
+        var p = View.ToScene(pos);
+        if (Tool.IsBusy)
+            Tool.PointerMove(p, Keyboard.Modifiers);
+        else
+            Cursor = SpacePan ? Cursors.Hand : Tool.CursorAt(p);
+    }
+
+    protected override void OnMouseUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (_panFrom is not null && (e.ChangedButton == MouseButton.Middle || e.ChangedButton == MouseButton.Left))
+        {
+            _panFrom = null;
+            ReleaseMouseCapture();
+            Cursor = SpacePan ? Cursors.Hand : null;
+            return;
+        }
+        if (e.ChangedButton != MouseButton.Left || Tool is not { IsBusy: true } tool)
+            return;
+        tool.PointerUp(View.ToScene(e.GetPosition(this)), Keyboard.Modifiers);
+        ReleaseMouseCapture();
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        _panFrom = null;
+        if (Tool is { IsBusy: true } tool)
+            tool.Cancel();
+    }
+
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnMouseWheel(e);
+        double ticks = e.Delta / 120.0;
+        var modifiers = Keyboard.Modifiers;
+        if (modifiers.HasFlag(ModifierKeys.Control))
+            View.ZoomAt(View.Zoom * Math.Pow(1.15, ticks), e.GetPosition(this));
+        else if (modifiers.HasFlag(ModifierKeys.Shift))
+            View.Pan(new Vector(ticks * WheelPanDip, 0));
+        else
+            View.Pan(new Vector(0, ticks * WheelPanDip));
+        e.Handled = true;
+    }
+
+    private static T Frozen<T>(T f) where T : Freezable
+    {
+        f.Freeze();
+        return f;
+    }
+}

@@ -28,4 +28,46 @@ internal static class Strings
         "Settings file was damaged. A copy was saved as settings.bad.json and defaults were restored.";
 
     public const string SettingsUnreadable = "Could not read settings. Using defaults.";
+
+    // --- Editor ---
+    public static string EditorTitle(int width, int height) => $"SnapPlan — {width} × {height}";
+
+    public const string Cancel = "Cancel";
+    public const string CloseWithoutCopying = "Close without copying";
+    public const string CloseWithMarksQuestion = "Close this screenshot? Your marks will be lost.";
+
+    public static string ExitWithEditorsQuestion(int count) =>
+        count == 1 ? "One editor has unsaved marks. Exit anyway?" : $"{count} editors have unsaved marks. Exit anyway?";
+
+    public const string ExitAnyway = "Exit";
+
+    public const string ToolSelect = "Select (V)";
+    public const string ToolArrow = "Arrow (A)";
+    public const string ToolLeader = "Leader (L)";
+    public const string ToolCloud = "Revision cloud (C)";
+    public const string ToolFill = "Filled outline (F)";
+    public const string ToolText = "Text (T)";
+    public const string ToolRectangle = "Rectangle (R)";
+    public const string ToolEllipse = "Ellipse (E)";
+    public const string ToggleHalo = "Halo — white outline under marks (H)";
+    public const string ToggleSketch = "Sketch — hand-drawn lines";
+    public const string ToggleFade = "Fade the screenshot (B)";
+    public const string ComingSoon = " — coming soon";
+    public const string Undo = "Undo (Ctrl+Z)";
+    public const string Copy = "Copy";
+    public const string CopyTip = "Copy to clipboard and close (Ctrl+C)";
+    public const string ZoomIn = "Zoom in (Ctrl+wheel)";
+    public const string ZoomOut = "Zoom out (Ctrl+wheel)";
+    public const string ZoomReset = "Actual size (Ctrl+0)";
+    public const string Canvas = "Canvas";
+
+    public static string Background(SnapPlan.Core.Model.CanvasBackground bg) => bg switch
+    {
+        SnapPlan.Core.Model.CanvasBackground.White => "White",
+        SnapPlan.Core.Model.CanvasBackground.DotGrid => "White with dot grid",
+        SnapPlan.Core.Model.CanvasBackground.LineGrid => "White with line grid",
+        SnapPlan.Core.Model.CanvasBackground.LightGray => "Light gray",
+        SnapPlan.Core.Model.CanvasBackground.Dark => "Dark with grid",
+        _ => bg.ToString(),
+    };
 }

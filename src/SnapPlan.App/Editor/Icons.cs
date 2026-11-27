@@ -1,0 +1,29 @@
+using System.Windows.Media;
+
+namespace SnapPlan.App.Editor;
+
+/// <summary>Stroke icons from the design mock-ups (24×24 path data, SVG syntax).</summary>
+internal static class Icons
+{
+    public const string Select = "M6 3.5l11.5 8.2-5.2 1.1 2.9 5.6-2.3 1.2-2.9-5.6-4 3.3z";
+    public const string Arrow = "M4.5 19C6 11 11 6.5 19 6M14.5 3.6 19.3 6l-3.4 4.1";
+    public const string Leader = "M4 18.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2M5.3 18.7 12 11h8M12 7h8";
+    public const string Cloud = "M5 10a2.6 2.6 0 0 1 4.5-2.4a2.6 2.6 0 0 1 5 0A2.6 2.6 0 0 1 19 10a2.6 2.6 0 0 1 0 4.4a2.6 2.6 0 0 1-4.5 2.4a2.6 2.6 0 0 1-5 0A2.6 2.6 0 0 1 5 14.4a2.6 2.6 0 0 1 0-4.4z";
+    public const string Fill = "M4 8.5 15 4.5l5 11-12 4.5zM7.5 17.5l7-7M10.5 18.6l6.6-6.6M6.2 13.6l5.5-5.5";
+    public const string Text = "M5 6.5V5h14v1.5M12 5v14M9.5 19h5";
+    public const string Rectangle = "M4 6.5h16v11H4z";
+    public const string Ellipse = "M3.5 12a8.5 6 0 1 0 17 0a8.5 6 0 1 0-17 0";
+    public const string Halo = "M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7";
+    public const string Sketch = "M3.5 9.5c2.5-3 4.5 2.5 7 0s4.5-3 7 0 2.5 1.5 3 1M3.5 15c2.5-3 4.5 2.5 7 0s4.5-3 7 0 2.5 1.5 3 1";
+    public const string Fade = "M4 4h16v16H4zM4 14l10-10M4 20 20 4M10 20l10-10";
+    public const string Undo = "M9 6 5 10l4 4M5 10h9.5a4.5 4.5 0 0 1 0 9H12";
+    public const string Redo = "M15 6l4 4-4 4M19 10H9.5a4.5 4.5 0 0 0 0 9H12";
+    public const string Copy = "M8 8h11v12H8zM5 16V4h11";
+
+    public static Geometry Parse(string data)
+    {
+        var g = Geometry.Parse(data);
+        g.Freeze();
+        return g;
+    }
+}

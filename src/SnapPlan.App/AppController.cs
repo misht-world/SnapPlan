@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using SnapPlan.App.Editor;
 using SnapPlan.App.Infrastructure;
 using SnapPlan.App.Overlay;
 using SnapPlan.App.Tray;
 using SnapPlan.Core.Input;
+using SnapPlan.Core.Model;
 using SnapPlan.Core.Settings;
 
 namespace SnapPlan.App;
@@ -15,7 +17,7 @@ internal enum CaptureSource
     SecondInstance,
 }
 
-/// <summary>Wires settings, hotkey, tray and overlays together. Lives for the whole app lifetime on the UI thread.</summary>
+/// <summary>Wires settings, hotkey, tray, overlays and editors together. Lives for the whole app lifetime on the UI thread.</summary>
 internal sealed class AppController(Action exit) : IDisposable
 {
     /// <summary>Lets the tray menu fade out before the screen is captured.</summary>
@@ -25,6 +27,8 @@ internal sealed class AppController(Action exit) : IDisposable
     private HotkeyManager? _hotkey;
     private TrayIcon? _tray;
     private OverlayController? _overlays;
+    private EditorManager? _editors;
+    private AppSettings _settings = new();
 
     public void Start()
     {
@@ -32,9 +36,15 @@ internal sealed class AppController(Action exit) : IDisposable
             capture: () => RequestCapture(CaptureSource.TrayMenu),
             openSettings: OpenSettings,
             reloadSettings: () => ApplySettings(isReload: true),
-            exit: exit);
+            exit: Exit);
+
+        _editors = new EditorManager(
+            background: () => _settings.CanvasBackgroundOrDefault,
+            rememberBackground: RememberBackground,
+            warn: message => _tray.ShowWarning(message));
 
         _overlays = new OverlayController(warn: message => _tray.ShowWarning(message));
+        _overlays.CaptureCompleted += area => _editors.Open(area);
         _overlays.Initialize();
 
         _hotkey = new HotkeyManager();
@@ -55,6 +65,29 @@ internal sealed class AppController(Action exit) : IDisposable
         _overlays?.Open(requestedAt);
     }
 
+    private void Exit()
+    {
+        if (_editors is not null && !_editors.ConfirmExit())
+            return;
+        _editors?.CloseAll();
+        exit();
+    }
+
+    private void RememberBackground(CanvasBackground background)
+    {
+        if (_settings.CanvasBackgroundOrDefault == background)
+            return;
+        _settings = _settings with { CanvasBackground = background.ToString() };
+        try
+        {
+            _store.Save(_settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Could not save settings", ex);
+        }
+    }
+
     public void Dispose()
     {
         _hotkey?.Dispose();
@@ -65,6 +98,7 @@ internal sealed class AppController(Action exit) : IDisposable
     private void ApplySettings(bool isReload)
     {
         var settings = LoadSettings();
+        _settings = settings;
 
         if (!Hotkey.TryParse(settings.Hotkey, out var hotkey))
         {

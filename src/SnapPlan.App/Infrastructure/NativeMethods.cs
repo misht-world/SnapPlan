@@ -132,6 +132,12 @@ internal static partial class NativeMethods
 
     // --- Windows ---
     public const int GWL_EXSTYLE = -20;
+    public const int GWL_STYLE = -16;
+    public const uint SWP_NOZORDER = 0x0004;
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AdjustWindowRectExForDpi(ref RECT lpRect, uint dwStyle, [MarshalAs(UnmanagedType.Bool)] bool bMenu, uint dwExStyle, uint dpi);
     public const long WS_EX_TOOLWINDOW = 0x00000080;
     public static readonly IntPtr HWND_TOPMOST = new(-1);
     public const uint SWP_NOACTIVATE = 0x0010;

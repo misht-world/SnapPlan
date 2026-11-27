@@ -62,7 +62,7 @@ internal sealed class CanvasView : FrameworkElement
     public Func<Vector, bool>? CanAutoPan { get; set; }
 
     /// <summary>Canvas area as currently drawn (with previews), in scene pixels.</summary>
-    public PixelRect CurrentCanvas => _session.Scene.CanvasBoundsFor(_session.VisibleShapes);
+    public PixelRect CurrentCanvas => _session.Scene.CanvasBoundsFor(_session.VisibleShapes.Concat(_session.Ghosts));
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -71,10 +71,17 @@ internal sealed class CanvasView : FrameworkElement
         dc.DrawRectangle(Pasteboard, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
         var shapes = _session.VisibleShapes.ToList();
-        var canvas = _session.Scene.CanvasBoundsFor(shapes);
+        var canvas = _session.Scene.CanvasBoundsFor(shapes.Concat(_session.Ghosts));
 
         dc.PushTransform(new MatrixTransform(View.Matrix));
-        SceneRenderer.Render(_session.Scene, new WpfRenderer(dc, _session.Image), canvas, shapes);
+        var renderer = new WpfRenderer(dc, _session.Image);
+        SceneRenderer.Render(_session.Scene, renderer, canvas, shapes);
+        if (_session.Ghosts.Count > 0)
+        {
+            dc.PushOpacity(GhostOpacity);
+            SceneRenderer.RenderShapes(_session.Scene, renderer, _session.Ghosts);
+            dc.Pop();
+        }
         dc.Pop();
 
         var edge = View.ToView(RectD.FromPixels(canvas));
@@ -150,6 +157,16 @@ internal sealed class CanvasView : FrameworkElement
         }
         else
             Cursor = SpacePan ? Cursors.Hand : Tool.CursorAt(p);
+    }
+
+    /// <summary>Opacity of copies dragged off with Ctrl.</summary>
+    private const double GhostOpacity = 0.5;
+
+    /// <summary>A modifier key changed during a drag (e.g. Ctrl for copy): let the tool re-evaluate at the same pointer position.</summary>
+    public void ModifiersChanged()
+    {
+        if (Tool is { IsBusy: true } tool && IsMouseCaptured)
+            tool.PointerMove(View.ToScene(Mouse.GetPosition(this)), Keyboard.Modifiers);
     }
 
     protected override void OnMouseUp(MouseButtonEventArgs e)

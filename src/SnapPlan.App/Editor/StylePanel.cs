@@ -45,6 +45,8 @@ internal sealed class StylePanel
     private readonly ToggleButton _customSwatch;
     private readonly Border _customSwatchDot;
     private Color32? _customColor;
+    private readonly Border _currentColorDot;
+    private readonly System.Windows.Controls.Primitives.Popup _colorFlyout;
     private readonly ToggleButton _dashed;
     private readonly Dictionary<ArrowHead, ToggleButton> _heads = [];
     private readonly ToggleButton _bothEnds;
@@ -66,6 +68,33 @@ internal sealed class StylePanel
         // Wraps to a second line when the window is too narrow for one row.
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
 
+        // Colour: one button (current colour + ▾) opening a flyout with the palette, the custom colour and "+".
+        var colors = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 4 * 26 + 8 };
+        _currentColorDot = new Border
+        {
+            Width = 16,
+            Height = 16,
+            CornerRadius = new CornerRadius(8),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var colorButton = new Button
+        {
+            Focusable = false,
+            ToolTip = Strings.Colour,
+            Height = 30,
+            Padding = new Thickness(6, 0, 2, 0),
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { _currentColorDot, Chrome.IconPath("M7 10l5 5 5-5", null, 14) },
+            },
+        };
+        _colorFlyout = Chrome.Flyout(colorButton, colors);
+        colorButton.Click += (_, _) => _colorFlyout.IsOpen = true;
+        row.Children.Add(colorButton);
+
         foreach (var (name, color) in Palette)
         {
             var swatch = Toggle(name, 26, new Border
@@ -77,9 +106,9 @@ internal sealed class StylePanel
                 BorderBrush = new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)),
                 BorderThickness = new Thickness(1),
             });
-            swatch.Click += (_, _) => ColorPicked?.Invoke(color);
+            swatch.Click += (_, _) => PickColor(color);
             _colors[color] = swatch;
-            row.Children.Add(swatch);
+            colors.Children.Add(swatch);
         }
 
         // A colour outside the palette shows as a ninth swatch; "+" opens the Windows colour dialog.
@@ -92,11 +121,15 @@ internal sealed class StylePanel
             BorderThickness = new Thickness(1),
         };
         _customSwatch = Toggle(Strings.CustomColor, 26, _customSwatchDot);
-        _customSwatch.Click += (_, _) => { if (_customColor is { } c) ColorPicked?.Invoke(c); };
-        row.Children.Add(_customSwatch);
+        _customSwatch.Click += (_, _) => { if (_customColor is { } c) PickColor(c); };
+        colors.Children.Add(_customSwatch);
         var more = Chrome.IconButton(Icons.Plus, Strings.MoreColors, 26, 30, 16);
-        more.Click += (_, _) => CustomColorRequested?.Invoke();
-        row.Children.Add(more);
+        more.Click += (_, _) =>
+        {
+            _colorFlyout.IsOpen = false;
+            CustomColorRequested?.Invoke();
+        };
+        colors.Children.Add(more);
 
         // Lines: width and dashes.
         Group(row, StyleKinds.Lines, Chrome.Separator(20));
@@ -233,6 +266,7 @@ internal sealed class StylePanel
 
         foreach (var (color, button) in _colors)
             button.IsChecked = color == style.Color;
+        _currentColorDot.Background = new SolidColorBrush(WpfRenderer.ToColor(style.Color));
         bool custom = !_colors.ContainsKey(style.Color);
         if (custom)
         {
@@ -268,16 +302,24 @@ internal sealed class StylePanel
         _updating = false;
     }
 
-    public void Hide() => View.Visibility = Visibility.Collapsed;
+    public void Hide()
+    {
+        _colorFlyout.IsOpen = false;
+        View.Visibility = Visibility.Collapsed;
+    }
 
-    /// <summary>The quick picks of SPEC §4 first (when installed), then every system font.</summary>
+    private void PickColor(Color32 color)
+    {
+        _colorFlyout.IsOpen = false;
+        ColorPicked?.Invoke(color);
+    }
+
+    /// <summary>A short list (SPEC §4): common fonts plus the drafting fonts when installed. No "all fonts" list.</summary>
     private static List<string> FontList()
     {
-        var installed = Fonts.SystemFontFamilies.Select(f => f.Source).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var quick = new[] { ShapeStyle.DefaultFont, "Arial", "ISOCPEUR", "GOST type A" }
-            .Where(q => installed.Contains(q, StringComparer.OrdinalIgnoreCase))
-            .ToList();
-        return [.. quick, .. installed.Where(n => !quick.Contains(n, StringComparer.OrdinalIgnoreCase))];
+        var installed = Fonts.SystemFontFamilies.Select(f => f.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string[] wanted = [ShapeStyle.DefaultFont, "Arial", "Times New Roman", "Calibri", "Consolas", "ISOCPEUR", "GOST type A"];
+        return wanted.Where(installed.Contains).ToList();
     }
 
     private void Group(WrapPanel row, StyleKinds kind, FrameworkElement control)

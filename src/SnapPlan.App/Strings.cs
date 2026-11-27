@@ -38,7 +38,7 @@ internal static class Strings
     public static string HotkeySaved(string hotkey) => $"Saved. Capture with {hotkey}.";
     public const string General = "General";
     public const string ResetStyles = "Reset remembered styles";
-    public const string ResetStylesHint = "Colour, line width, fonts, halo, fill, arrowheads, fade, sketch and canvas background go back to their defaults.";
+    public const string ResetStylesHint = "Styles of every kind of mark (colour, line, fonts, halo, fill, arrowheads), arrow bend, fade, sketch and canvas background go back to their defaults.";
     public const string ResetDone = "Done.";
     public const string Files = "Files";
     public const string OpenLogFolder = "Open log folder";
@@ -81,6 +81,7 @@ internal static class Strings
     public const string Dashed = "Dashed line";
     public const string CustomColor = "Custom colour";
     public const string MoreColors = "More colours…";
+    public const string Colour = "Colour";
     public const string HeadFilled = "Filled arrowhead";
     public const string HeadOpen = "Open arrowhead";
     public const string HeadNone = "No arrowhead";

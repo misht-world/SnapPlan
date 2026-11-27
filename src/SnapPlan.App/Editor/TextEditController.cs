@@ -44,14 +44,14 @@ internal sealed class TextEditController : ITextEditing
 
     public void BeginText(PointD position)
     {
-        var shape = TextShape.Create(_session.CurrentStyle, position, "", _session.Measurer);
+        var shape = TextShape.Create(_session.StyleFor(ShapeKind.Text), position, "", _session.Measurer);
         Start(shape, isNew: true);
     }
 
     public void BeginLeader(PointD anchor, PointD at)
     {
         _leaderAt = at;
-        var style = _session.CurrentStyle;
+        var style = _session.StyleFor(ShapeKind.Leader);
         var size = TextFrame.Measure("", style, _session.Measurer);
         var leader = new LeaderShape(Guid.NewGuid(), style, anchor, LeaderShape.PlaceText(anchor, at, size, style), "", size);
         Start(leader, isNew: true);

@@ -11,6 +11,7 @@ namespace SnapPlan.App.Editor.Tools;
 /// Select, move and resize. Click selects (Shift toggles); drag on a shape moves the selection; a single
 /// selected shape shows handles. Dragging on empty space draws a selection window, AutoCAD style:
 /// left→right selects shapes fully inside, right→left selects shapes it touches.
+/// Holding Ctrl when the move drag is dropped leaves the originals and drops copies instead (one undo step).
 /// </summary>
 internal sealed class SelectTool(EditorSession session, ViewTransform view) : ITool
 {
@@ -32,6 +33,9 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
     private bool _additive;
     private int _handle;
     private List<Shape> _originals = [];
+    private List<Guid> _copyIds = [];
+
+    public ShapeKind? Kind => null;
 
     public bool IsBusy => _mode != Mode.Idle;
 
@@ -49,7 +53,9 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
         // Double click on an arrow's bend handle straightens it.
         if (clickCount == 2 && HandleAt(p) is (ArrowShape arrow, 1))
         {
-            session.Execute(new ReplaceShapesCommand([arrow], [arrow.Straightened()]));
+            var straight = arrow.Straightened();
+            session.Execute(new ReplaceShapesCommand([arrow], [straight]));
+            session.NotifyArrowBent(straight);
             _mode = Mode.Idle;
             return;
         }
@@ -87,6 +93,7 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
                 session.Select([hit.Id]);
             _mode = Mode.Move;
             _originals = session.SelectedShapes.ToList();
+            _copyIds = _originals.Select(_ => Guid.NewGuid()).ToList(); // stable ids: the copy's sketch wobble doesn't flicker
             return;
         }
 
@@ -110,8 +117,18 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
                     return;
                 _moved = true;
                 var d = p - _start;
-                foreach (var s in _originals)
-                    session.Preview[s.Id] = s.Translate(d.X, d.Y);
+                session.Preview.Clear();
+                session.Ghosts.Clear();
+                if (modifiers.HasFlag(ModifierKeys.Control))
+                {
+                    for (int i = 0; i < _originals.Count; i++)
+                        session.Ghosts.Add(_originals[i].Translate(d.X, d.Y).WithId(_copyIds[i]));
+                }
+                else
+                {
+                    foreach (var s in _originals)
+                        session.Preview[s.Id] = s.Translate(d.X, d.Y);
+                }
                 break;
             case Mode.Marquee:
                 break;
@@ -129,10 +146,18 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
 
         switch (_mode)
         {
+            case Mode.Move when _moved && session.Ghosts.Count > 0:
+                var copies = session.Ghosts.ToList();
+                session.Ghosts.Clear();
+                session.Execute(new AddShapesCommand(copies));
+                session.Select(copies.Select(c => c.Id));
+                break;
             case Mode.Move or Mode.Resize when _moved:
                 var after = _originals.Select(s => session.Preview[s.Id]).ToList();
                 session.Preview.Clear();
                 session.Execute(new ReplaceShapesCommand(_originals, after));
+                if (_mode == Mode.Resize && _handle == 1 && after[0] is ArrowShape bent)
+                    session.NotifyArrowBent(bent);
                 break;
             case Mode.Marquee:
                 SelectInWindow();
@@ -140,6 +165,7 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
         }
 
         session.Preview.Clear();
+        session.Ghosts.Clear();
         _mode = Mode.Idle;
         session.Invalidate();
     }
@@ -152,6 +178,7 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
             return false;
         _mode = Mode.Idle;
         session.Preview.Clear();
+        session.Ghosts.Clear();
         session.Invalidate();
         return true;
     }

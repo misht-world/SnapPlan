@@ -35,7 +35,7 @@ internal sealed class OverlayWindow : Window
         Topmost = true;
         Background = Brushes.Black;
         UseLayoutRounding = true;
-        Cursor = Cursors.Cross;
+        Cursor = Cursors.None; // The selection layer draws its own full-screen crosshair.
         WindowStartupLocation = WindowStartupLocation.Manual;
         Left = monitor.Bounds.X / monitor.DpiScale;
         Top = monitor.Bounds.Y / monitor.DpiScale;
@@ -93,7 +93,15 @@ internal sealed class OverlayWindow : Window
         PlaceOnMonitor();
     }
 
-    public void Uncloak() => WindowHelpers.SetCloaked(_hwnd, false);
+    public void Uncloak()
+    {
+        WindowHelpers.SetCloaked(_hwnd, false);
+        UpdatePointer(Mouse.GetPosition(this));
+    }
+
+    /// <summary>Crosshair at the pointer when it is over this monitor.</summary>
+    private void UpdatePointer(Point dip) =>
+        _layer.Pointer = dip.X >= 0 && dip.Y >= 0 && dip.X < ActualWidth && dip.Y < ActualHeight ? dip : null;
 
     public void ActivateForInput()
     {
@@ -115,6 +123,7 @@ internal sealed class OverlayWindow : Window
             WindowHelpers.SetCloaked(_hwnd, true);
         _image.Source = null;
         Editor.Clear();
+        _layer.Pointer = null;
         _layer.InvalidateVisual();
     }
 
@@ -144,6 +153,7 @@ internal sealed class OverlayWindow : Window
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        UpdatePointer(e.GetPosition(this));
         bool hadFrame = Editor.Selection is not null;
         if (Editor.IsDragging && Editor.PointerMove(ToPixels(e.GetPosition(this))))
         {
@@ -173,6 +183,13 @@ internal sealed class OverlayWindow : Window
             Editor.Clear();
             _layer.InvalidateVisual();
         }
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (!IsMouseCaptured)
+            _layer.Pointer = null; // The pointer moved to another monitor's overlay.
     }
 
     protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)

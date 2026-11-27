@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using System.Windows.Media;
 using SnapPlan.Core.Geometry;
+using SnapPlan.Core.Model;
 
 namespace SnapPlan.App.Editor.Tools;
 
@@ -10,6 +11,9 @@ namespace SnapPlan.App.Editor.Tools;
 /// </summary>
 internal interface ITool
 {
+    /// <summary>The kind of mark this tool draws (its style is used and remembered), or null for Select.</summary>
+    ShapeKind? Kind { get; }
+
     /// <summary>True while a drag or construction is in progress.</summary>
     bool IsBusy { get; }
 

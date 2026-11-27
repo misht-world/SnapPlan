@@ -13,8 +13,11 @@ namespace SnapPlan.App.Editor.Tools;
 internal sealed class DragShapeTool(
     EditorSession session,
     ViewTransform view,
+    ShapeKind kind,
     Func<ShapeStyle, PointD, PointD, bool, Shape> create) : ITool
 {
+    public ShapeKind? Kind => kind;
+
     private const double MinDragDip = 3;
 
     private PointD _start;
@@ -38,7 +41,7 @@ internal sealed class DragShapeTool(
         if (session.Draft is null && PointD.Distance(p, _start) < MinDragDip * view.SceneUnitsPerDip)
             return;
 
-        var shape = create(session.CurrentStyle, _start, p, modifiers.HasFlag(ModifierKeys.Shift));
+        var shape = create(session.StyleFor(kind), _start, p, modifiers.HasFlag(ModifierKeys.Shift));
         session.Draft = session.Draft is { } existing ? shape.WithId(existing.Id) : shape;
         session.Invalidate();
     }

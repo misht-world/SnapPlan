@@ -14,8 +14,11 @@ namespace SnapPlan.App.Editor.Tools;
 internal sealed class PolygonTool(
     EditorSession session,
     ViewTransform view,
+    ShapeKind kind,
     Func<ShapeStyle, IReadOnlyList<PointD>, Shape> create) : ITool
 {
+    public ShapeKind? Kind => kind;
+
     private const double CloseDistanceDip = 8;
     private const double MinDragDip = 3;
 
@@ -60,7 +63,7 @@ internal sealed class PolygonTool(
             if (PointD.Distance(p, _dragStart) < MinDragDip * view.SceneUnitsPerDip)
                 return;
             var r = RectD.FromCorners(_dragStart, p);
-            session.Draft = create(session.CurrentStyle, [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft]);
+            session.Draft = create(session.StyleFor(kind), [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft]);
             session.Invalidate();
             return;
         }
@@ -80,7 +83,7 @@ internal sealed class PolygonTool(
             session.Invalidate();
             return;
         }
-        Add(create(session.CurrentStyle, [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft]));
+        Add(create(session.StyleFor(kind), [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft]));
     }
 
     /// <summary>Enter closes the outline.</summary>
@@ -121,7 +124,7 @@ internal sealed class PolygonTool(
             Reset();
             return;
         }
-        var shape = create(session.CurrentStyle, _points.ToList());
+        var shape = create(session.StyleFor(kind), _points.ToList());
         Reset();
         Add(shape);
     }
@@ -143,7 +146,7 @@ internal sealed class PolygonTool(
     /// <summary>While drawing, a plain open polyline through the clicks and the cursor.</summary>
     private void UpdateDraft()
     {
-        session.Draft = new PolygonShape(Guid.Empty, session.CurrentStyle with { Fill = FillKind.None }, [.. _points, _cursor], Closed: false);
+        session.Draft = new PolygonShape(Guid.Empty, session.StyleFor(kind) with { Fill = FillKind.None }, [.. _points, _cursor], Closed: false);
         session.Invalidate();
     }
 }

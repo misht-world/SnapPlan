@@ -35,7 +35,7 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
 - **Sketch mode:** a hand-drawn look that never jumps around.
 - **Canvas grows** when marks go past the screenshot, filled with white, a dot grid, a line grid, light gray or dark.
-- Every action can be undone (Ctrl+Z / Ctrl+Y). Your last style, fonts and choices are remembered.
+- Every action can be undone (Ctrl+Z / Ctrl+Y). Each kind of mark remembers its own style (colour, line, fonts, fill); new arrows repeat your last bend.
 - Copies **PNG** and **DIB** to the clipboard, so modern and old apps both get the image.
 
 ## Install
@@ -57,10 +57,11 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 | Del | Delete |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | Ctrl+D | Duplicate |
+| Ctrl while dropping a drag | Drop a copy, keep the original |
 | Arrows (+Shift) | Nudge 1 px (10 px) |
 | Ctrl+wheel · Ctrl+0 | Zoom · actual size |
 | Wheel · Shift+wheel · Space+drag | Scroll the canvas |
-| Enter · Ctrl+C | Copy and close (Enter first closes an outline in progress) |
+| Ctrl+C | Copy and close (Enter only closes an outline in progress) |
 | Esc | Cancel the current action, then close (asks if there are marks) |
 
 Text: Enter = new line, Ctrl+Enter / Esc / click elsewhere = done, double-click to edit.

@@ -29,7 +29,6 @@ internal sealed class EditorSession
         Scene = scene;
         Image = image;
         History = new UndoStack(scene);
-        CurrentStyle = ShapeStyle.Default(scene.DpiScale);
         scene.Changed += () =>
         {
             _selection.RemoveWhere(id => scene.Find(id) is null);
@@ -43,7 +42,23 @@ internal sealed class EditorSession
 
     public UndoStack History { get; }
 
-    public ShapeStyle CurrentStyle { get; set; }
+    /// <summary>Style for new shapes, per kind (SPEC §4: each kind remembers its own).</summary>
+    public Dictionary<ShapeKind, ShapeStyle> Styles { get; } = [];
+
+    public ShapeStyle StyleFor(ShapeKind kind) =>
+        Styles.TryGetValue(kind, out var style) ? style : ShapeStyle.Default(Scene.DpiScale);
+
+    /// <summary>Bend of the last arrow the user shaped (see ArrowShape.Bend); new arrows repeat it.</summary>
+    public PointD ArrowBend { get; set; } = Core.Settings.EditorPreferences.StraightBend;
+
+    /// <summary>An arrow's bend was changed by hand (dragging its middle handle or straightening it).</summary>
+    public event Action<ArrowShape>? ArrowBent;
+
+    public void NotifyArrowBent(ArrowShape arrow)
+    {
+        ArrowBend = arrow.Bend;
+        ArrowBent?.Invoke(arrow);
+    }
 
     public ITextMeasurer Measurer { get; init; } = Rendering.WpfTextMeasurer.Instance;
 
@@ -57,6 +72,9 @@ internal sealed class EditorSession
 
     /// <summary>Edited versions of existing shapes while a drag is in progress.</summary>
     public Dictionary<Guid, Shape> Preview { get; } = [];
+
+    /// <summary>Copies being dragged off with Ctrl (SPEC §6): drawn semi-transparent, not yet in the scene.</summary>
+    public List<Shape> Ghosts { get; } = [];
 
     /// <summary>A shape being drawn, not yet in the scene.</summary>
     public Shape? Draft { get; set; }
@@ -109,7 +127,7 @@ internal sealed class EditorSession
 
     /// <summary>Topmost shape under <paramref name="p"/>.</summary>
     public Shape? HitTest(PointD p, double tolerance) =>
-        Scene.Shapes.LastOrDefault(s => s.HitTest(p, tolerance));
+        Scene.InDrawOrder(Scene.Shapes).LastOrDefault(s => s.HitTest(p, tolerance));
 
     public void Select(IEnumerable<Guid> ids, bool add = false)
     {

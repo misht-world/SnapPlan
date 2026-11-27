@@ -8,6 +8,8 @@ namespace SnapPlan.App.Editor.Tools;
 /// <summary>Text (T, SPEC §3.5): a click places the text and typing starts at once.</summary>
 internal sealed class TextTool(EditorSession session) : ITool
 {
+    public ShapeKind? Kind => ShapeKind.Text;
+
     public bool IsBusy => false;
 
     public Cursor CursorAt(PointD p) => Cursors.IBeam;
@@ -37,6 +39,8 @@ internal sealed class TextTool(EditorSession session) : ITool
 /// </summary>
 internal sealed class LeaderTool(EditorSession session, ViewTransform view) : ITool
 {
+    public ShapeKind? Kind => ShapeKind.Leader;
+
     private const double MinDragDip = 6;
 
     private PointD _anchor;
@@ -56,7 +60,7 @@ internal sealed class LeaderTool(EditorSession session, ViewTransform view) : IT
     {
         if (!_down)
             return;
-        var style = session.CurrentStyle;
+        var style = session.StyleFor(ShapeKind.Leader);
         var size = TextFrame.Measure("", style, session.Measurer);
         session.Draft = new LeaderShape(Guid.Empty, style, _anchor, LeaderShape.PlaceText(_anchor, p, size, style), "", size);
         session.Invalidate();

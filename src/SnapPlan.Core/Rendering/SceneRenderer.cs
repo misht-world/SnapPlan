@@ -18,12 +18,12 @@ public static class SceneRenderer
         var fade = scene.Fade;
         renderer.DrawBaseImage(scene.ImageBounds, grayscale: fade.Enabled && fade.Grayscale);
         if (fade.Enabled && fade.Intensity > 0)
-            renderer.FillRectangle(scene.ImageBounds, HaloSettings.White.WithAlpha((byte)Math.Round(fade.Intensity * 255)));
+            renderer.FillRectangle(scene.ImageBounds, Color32.FromHex("#FFFFFF").WithAlpha((byte)Math.Round(fade.Intensity * 255)));
 
         foreach (var shape in shapes ?? scene.Shapes)
         {
             // Halo right under its own shape (SPEC §4), so overlapping marks stay separated.
-            if (scene.HasHalo(shape))
+            if (Scene.HasHalo(shape))
                 renderer.StrokePath(shape.Outline, HaloPenFor(shape.Style, scene));
             renderer.StrokePath(shape.Outline, PenFor(shape.Style));
         }
@@ -33,5 +33,5 @@ public static class SceneRenderer
     public static Pen PenFor(ShapeStyle style) => new(style.Color, style.Width, style.DashPattern);
 
     /// <summary>The halo: the same outline, wider by the halo width on each side, always solid.</summary>
-    public static Pen HaloPenFor(ShapeStyle style, Scene scene) => new(scene.Halo.Color, style.Width + 2 * scene.HaloWidth);
+    public static Pen HaloPenFor(ShapeStyle style, Scene scene) => new(style.HaloColor, style.Width + 2 * scene.HaloWidth);
 }

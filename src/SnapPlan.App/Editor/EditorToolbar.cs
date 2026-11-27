@@ -8,7 +8,7 @@ using SnapPlan.Core.Model;
 namespace SnapPlan.App.Editor;
 
 /// <summary>
-/// The floating toolbar (SPEC §4в): tools │ Halo ▾, Sketch, Fade ▾ │ Undo │ Copy.
+/// The floating toolbar (SPEC §4в): tools │ Sketch, Fade ▾ │ Undo │ Copy. Halo lives in the style panel.
 /// Reports clicks; <see cref="EditorWindow"/> applies them.
 /// </summary>
 internal sealed class EditorToolbar
@@ -16,10 +16,7 @@ internal sealed class EditorToolbar
     public sealed record ToolEntry(string Icon, string Tip, ITool? Tool);
 
     private readonly Dictionary<ITool, ToggleButton> _toolButtons = [];
-    private readonly ToggleButton _halo;
     private readonly ToggleButton _fade;
-    private readonly ToggleButton _haloWhite;
-    private readonly ToggleButton _haloBlack;
     private readonly Slider _fadeAmount;
     private readonly TextBlock _fadeLabel = new() { MinWidth = 36, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grayscale;
@@ -41,27 +38,6 @@ internal sealed class EditorToolbar
             panel.Children.Add(button);
         }
         panel.Children.Add(Chrome.Separator());
-
-        // Halo ▾ : on/off, flyout with White / Black.
-        _halo = Chrome.IconToggle(Icons.Halo, Strings.ToggleHalo);
-        _halo.Click += (_, _) => HaloToggled?.Invoke();
-        var haloMore = Chrome.Chevron(Strings.HaloOptions);
-        _haloWhite = new ToggleButton { Content = Strings.White, Focusable = false, MinWidth = 72, Margin = new Thickness(0, 0, 4, 0) };
-        _haloBlack = new ToggleButton { Content = Strings.Black, Focusable = false, MinWidth = 72 };
-        _haloWhite.Click += (_, _) => HaloColorPicked?.Invoke(HaloSettings.White);
-        _haloBlack.Click += (_, _) => HaloColorPicked?.Invoke(HaloSettings.Black);
-        var haloFlyout = Chrome.Flyout(haloMore, new StackPanel
-        {
-            Margin = new Thickness(6),
-            Children =
-            {
-                new TextBlock { Text = Strings.HaloColour, Margin = new Thickness(0, 0, 0, 8), Opacity = 0.75 },
-                new StackPanel { Orientation = Orientation.Horizontal, Children = { _haloWhite, _haloBlack } },
-            },
-        });
-        haloMore.Click += (_, _) => haloFlyout.IsOpen = true;
-        panel.Children.Add(_halo);
-        panel.Children.Add(haloMore);
 
         var sketch = Chrome.IconToggle(Icons.Sketch, Strings.ToggleSketch + Strings.ComingSoon);
         sketch.IsEnabled = false;
@@ -128,8 +104,6 @@ internal sealed class EditorToolbar
     public Border View { get; }
 
     public event Action<ITool>? ToolClicked;
-    public event Action? HaloToggled;
-    public event Action<Color32>? HaloColorPicked;
     public event Action? FadeToggled;
 
     /// <summary>Fade amount 0–0.8 while the slider moves.</summary>
@@ -139,15 +113,12 @@ internal sealed class EditorToolbar
     public event Action? UndoClicked;
     public event Action? CopyClicked;
 
-    /// <summary>Reflects the active tool and the scene's halo and fade state.</summary>
-    public void Update(ITool? activeTool, HaloSettings halo, FadeSettings fade)
+    /// <summary>Reflects the active tool and the scene's fade state.</summary>
+    public void Update(ITool? activeTool, FadeSettings fade)
     {
         _updating = true;
         foreach (var (tool, button) in _toolButtons)
             button.IsChecked = tool == activeTool;
-        _halo.IsChecked = halo.Enabled;
-        _haloWhite.IsChecked = halo.Color == HaloSettings.White;
-        _haloBlack.IsChecked = halo.Color == HaloSettings.Black;
         _fade.IsChecked = fade.Enabled;
         if (!_fadeAmount.IsMouseCaptureWithin)
             _fadeAmount.Value = Math.Round(fade.Intensity * 100);

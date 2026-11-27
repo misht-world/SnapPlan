@@ -49,7 +49,6 @@ internal static class Strings
     public const string ToolText = "Text (T)";
     public const string ToolRectangle = "Rectangle (R)";
     public const string ToolEllipse = "Ellipse (E)";
-    public const string ToggleHalo = "Halo — white outline under marks (H)";
     public const string ToggleSketch = "Sketch — hand-drawn lines";
     public const string ToggleFade = "Fade the screenshot (B)";
     public const string ComingSoon = " — coming soon";
@@ -58,25 +57,16 @@ internal static class Strings
     public const string CopyTip = "Copy to clipboard and close (Ctrl+C)";
     public const string ZoomReset = "Zoom: Ctrl+wheel. Click for actual size (Ctrl+0)";
     public const string Canvas = "Canvas";
-    public const string HaloOptions = "Halo colour";
-    public const string HaloColour = "Halo colour";
-    public const string White = "White";
-    public const string Black = "Black";
+    public const string HaloToggle = "Halo — outline under the mark (H)";
+    public const string HaloWhite = "White halo";
+    public const string HaloBlack = "Black halo";
     public const string FadeOptions = "Fade amount and grayscale";
     public const string FadeAmount = "Fade amount";
     public const string Grayscale = "Grayscale";
     public const string Dashed = "Dashed line";
     public const string Delete = "Delete (Del)";
-    public const string HaloShort = "Halo";
 
     public static string LineWidth(double dip) => $"{dip:0.#} px line";
-
-    public static string HaloModeTip(SnapPlan.Core.Model.HaloMode mode) => mode switch
-    {
-        SnapPlan.Core.Model.HaloMode.Auto => "Halo as set on the toolbar",
-        SnapPlan.Core.Model.HaloMode.On => "Always draw a halo for this mark",
-        _ => "Never draw a halo for this mark",
-    };
 
     public static string Background(SnapPlan.Core.Model.CanvasBackground bg) => bg switch
     {

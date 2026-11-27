@@ -29,7 +29,7 @@ public sealed record AppSettings
 
     public bool HaloEnabled { get; init; } = true;
 
-    public string HaloColor { get; init; } = HaloSettings.White.ToString();
+    public string HaloColor { get; init; } = ShapeStyle.HaloWhite.ToString();
 
     public double FadeIntensity { get; init; } = FadeSettings.DefaultIntensity;
 
@@ -49,7 +49,8 @@ public sealed record AppSettings
             ParseColor(StyleColor, d.Color),
             EditorPreferences.Widths.Contains(StyleWidth) ? StyleWidth : d.WidthDip,
             StyleDashed,
-            new HaloSettings(HaloEnabled, ParseColor(HaloColor, d.Halo.Color)),
+            HaloEnabled,
+            ParseColor(HaloColor, d.HaloColor),
             Math.Clamp(double.IsFinite(FadeIntensity) ? FadeIntensity : d.FadeIntensity, 0, FadeSettings.MaxIntensity),
             FadeGrayscale);
     }
@@ -60,8 +61,8 @@ public sealed record AppSettings
         StyleColor = p.Color.ToString(),
         StyleWidth = p.WidthDip,
         StyleDashed = p.Dashed,
-        HaloEnabled = p.Halo.Enabled,
-        HaloColor = p.Halo.Color.ToString(),
+        HaloEnabled = p.Halo,
+        HaloColor = p.HaloColor.ToString(),
         FadeIntensity = Math.Round(p.FadeIntensity, 2),
         FadeGrayscale = p.FadeGrayscale,
     };

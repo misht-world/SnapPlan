@@ -58,7 +58,7 @@ internal sealed class EditorWindow : Window
         double dpi = area.Monitor.DpiScale;
         _placement = EditorLayout.Place(area.ScreenRect, area.Monitor.WorkArea, dpi);
 
-        var scene = new Scene(area.Image.PixelWidth, area.Image.PixelHeight, dpi, preferences.Background, preferences.Halo, preferences.InitialFade);
+        var scene = new Scene(area.Image.PixelWidth, area.Image.PixelHeight, dpi, preferences.Background, preferences.InitialFade);
         _session = new EditorSession(scene, area.Image) { CurrentStyle = preferences.StyleFor(dpi) };
         _canvas = new CanvasView(_session, _view) { Pasteboard = new SolidColorBrush(SystemTheme.IsDark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4)) };
 
@@ -245,6 +245,8 @@ internal sealed class EditorWindow : Window
     {
         _canvas.Tool?.Cancel();
         _canvas.Tool = tool;
+        if (tool == _selectTool)
+            _session.ClearSelection(); // Picking Select (button or V) starts from a clean selection.
         UpdateToolbar();
         UpdateStylePanel();
     }
@@ -289,13 +291,11 @@ internal sealed class EditorWindow : Window
         Remember(_preferences with { Background = background });
     }
 
-    private void ToggleHalo() => SetHalo(_session.Scene.Halo with { Enabled = !_session.Scene.Halo.Enabled });
-
-    private void SetHalo(HaloSettings halo)
+    /// <summary>H: flips the halo of the selection, or of new shapes when nothing is selected.</summary>
+    private void ToggleHalo()
     {
-        if (_session.Scene.Halo != halo)
-            _session.Execute(new SetHaloCommand(halo));
-        Remember(_preferences with { Halo = halo });
+        bool on = !(_session.SelectedShapes.FirstOrDefault()?.Style ?? _session.CurrentStyle).Halo;
+        ApplyStyle(s => s with { Halo = on });
     }
 
     private void ToggleFade() => SetFade(_session.Scene.Fade with { Enabled = !_session.Scene.Fade.Enabled });
@@ -315,8 +315,8 @@ internal sealed class EditorWindow : Window
         {
             var after = selected.Select(s => s.WithStyle(change(s.Style))).ToList();
             _session.Execute(new ReplaceShapesCommand(selected, after));
-            // The latest choice also becomes the style for new shapes, except a per-mark halo override.
-            _session.CurrentStyle = change(_session.CurrentStyle) with { Halo = _session.CurrentStyle.Halo };
+            // The latest choice also becomes the style for new shapes.
+            _session.CurrentStyle = change(_session.CurrentStyle);
         }
         else
         {
@@ -375,8 +375,6 @@ internal sealed class EditorWindow : Window
     private void WireToolbar()
     {
         _toolbar.ToolClicked += SetTool;
-        _toolbar.HaloToggled += ToggleHalo;
-        _toolbar.HaloColorPicked += color => SetHalo(new HaloSettings(Enabled: true, color));
         _toolbar.FadeToggled += ToggleFade;
         _toolbar.FadeAmountChanged += amount => SetFade(_session.Scene.Fade with { Enabled = true, Intensity = amount }, mergeKey: "fade-slider");
         _toolbar.FadeGrayscaleChanged += gray => SetFade(_session.Scene.Fade with { Enabled = true, Grayscale = gray });
@@ -390,7 +388,8 @@ internal sealed class EditorWindow : Window
         _style.ColorPicked += color => ApplyStyle(s => s with { Color = color });
         _style.WidthPicked += widthDip => ApplyStyle(s => s with { Width = widthDip * dpi });
         _style.DashedToggled += dashed => ApplyStyle(s => s with { Dashed = dashed });
-        _style.HaloModePicked += mode => ApplyStyle(s => s with { Halo = mode });
+        _style.HaloToggled += on => ApplyStyle(s => s with { Halo = on });
+        _style.HaloColorPicked += color => ApplyStyle(s => s with { Halo = true, HaloColor = color });
         _style.DeleteClicked += DeleteSelection;
     }
 
@@ -403,7 +402,7 @@ internal sealed class EditorWindow : Window
         UpdateToolbar();
     }
 
-    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Halo, _session.Scene.Fade);
+    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Fade);
 
     /// <summary>
     /// Shows the style panel under the selection (above it when there is no room), or docked under the

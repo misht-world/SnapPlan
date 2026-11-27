@@ -11,7 +11,6 @@ public sealed class Scene(
     int imageHeight,
     double dpiScale,
     CanvasBackground background = CanvasBackground.White,
-    HaloSettings? halo = null,
     FadeSettings? fade = null)
 {
     /// <summary>Gap between the outermost shape and the canvas edge when the canvas grows (SPEC §4б).</summary>
@@ -32,20 +31,13 @@ public sealed class Scene(
 
     public CanvasBackground Background { get; internal set; } = background;
 
-    public HaloSettings Halo { get; internal set; } = halo ?? HaloSettings.Default;
-
     public FadeSettings Fade { get; internal set; } = (fade ?? FadeSettings.Default).Normalized();
 
     /// <summary>Halo width on each side of a stroke, in pixels of this scene.</summary>
-    public double HaloWidth => HaloSettings.WidthDip * DpiScale;
+    public double HaloWidth => ShapeStyle.HaloWidthDip * DpiScale;
 
-    /// <summary>Whether <paramref name="shape"/> gets a halo: its own override, else the scene switch.</summary>
-    public bool HasHalo(Shape shape) => shape.Style.Halo switch
-    {
-        HaloMode.On => true,
-        HaloMode.Off => false,
-        _ => Halo.Enabled,
-    };
+    /// <summary>Whether <paramref name="shape"/> gets a halo (a per-shape style choice).</summary>
+    public static bool HasHalo(Shape shape) => shape.Style.Halo;
 
     /// <summary>Everything drawn for a shape, including its halo.</summary>
     public RectD OuterBounds(Shape shape) => HasHalo(shape) ? shape.VisualBounds.Inflate(HaloWidth) : shape.VisualBounds;

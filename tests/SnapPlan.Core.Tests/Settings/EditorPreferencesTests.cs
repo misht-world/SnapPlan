@@ -10,8 +10,8 @@ public class EditorPreferencesTests
     {
         var p = new AppSettings().ToPreferences();
         Assert.Equal(EditorPreferences.Default, p);
-        Assert.True(p.Halo.Enabled);
-        Assert.Equal(HaloSettings.White, p.Halo.Color);
+        Assert.True(p.Halo);
+        Assert.Equal(ShapeStyle.HaloWhite, p.HaloColor);
         Assert.Equal(0.4, p.FadeIntensity);
         Assert.False(p.InitialFade.Enabled);
     }
@@ -20,7 +20,7 @@ public class EditorPreferencesTests
     public void Round_trips_through_settings()
     {
         var p = new EditorPreferences(CanvasBackground.Dark, Color32.FromHex("#2563EB"), 3, true,
-            new HaloSettings(false, HaloSettings.Black), 0.65, true);
+            Halo: false, ShapeStyle.HaloBlack, 0.65, true);
         Assert.Equal(p, new AppSettings().WithPreferences(p).ToPreferences());
     }
 
@@ -31,7 +31,7 @@ public class EditorPreferencesTests
         var p = s.ToPreferences();
         Assert.Equal(ShapeStyle.DefaultColor, p.Color);
         Assert.Equal(2, p.WidthDip);
-        Assert.Equal(HaloSettings.White, p.Halo.Color);
+        Assert.Equal(ShapeStyle.HaloWhite, p.HaloColor);
         Assert.Equal(FadeSettings.MaxIntensity, p.FadeIntensity);
         Assert.Equal(CanvasBackground.White, p.Background);
     }
@@ -39,9 +39,9 @@ public class EditorPreferencesTests
     [Fact]
     public void Style_is_stored_in_dip_and_applied_in_pixels()
     {
-        var p = EditorPreferences.Default.WithStyle(new ShapeStyle(Color32.FromHex("#16A34A"), 4.5, true, HaloMode.Off), dpiScale: 1.5);
+        var p = EditorPreferences.Default.WithStyle(new ShapeStyle(Color32.FromHex("#16A34A"), 4.5, true, Halo: false, ShapeStyle.HaloBlack), dpiScale: 1.5);
         Assert.Equal(3, p.WidthDip);
-        Assert.Equal(new ShapeStyle(Color32.FromHex("#16A34A"), 3, true), p.StyleFor(1.0));
+        Assert.Equal(new ShapeStyle(Color32.FromHex("#16A34A"), 3, true, Halo: false, ShapeStyle.HaloBlack), p.StyleFor(1.0));
     }
 }
 

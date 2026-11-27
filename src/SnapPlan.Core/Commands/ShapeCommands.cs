@@ -97,20 +97,6 @@ public sealed class SetBackgroundCommand(CanvasBackground value) : ISceneCommand
     public void Undo(Scene scene) => scene.Background = _previous;
 }
 
-/// <summary>Changes the scene halo switch or colour.</summary>
-public sealed class SetHaloCommand(HaloSettings value) : ISceneCommand
-{
-    private HaloSettings? _previous;
-
-    public void Do(Scene scene)
-    {
-        _previous = scene.Halo;
-        scene.Halo = value;
-    }
-
-    public void Undo(Scene scene) => scene.Halo = _previous!;
-}
-
 /// <summary>
 /// Changes the faded-screenshot settings. Commands with the same non-null <see cref="MergeKey"/>
 /// (e.g. one slider drag) merge into a single undo step.

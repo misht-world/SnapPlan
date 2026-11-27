@@ -5,7 +5,7 @@ namespace SnapPlan.Core.Tests.Model;
 
 public class RectangleShapeTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite);
 
     private static RectangleShape Rect(double x, double y, double w, double h) => new(Guid.NewGuid(), Style, new RectD(x, y, w, h));
 

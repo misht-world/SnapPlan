@@ -6,7 +6,7 @@ namespace SnapPlan.Core.Tests.Commands;
 
 public class UndoStackTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite);
 
     private static RectangleShape Rect(double x) => new(Guid.NewGuid(), Style, new RectD(x, 0, 10, 10));
 
@@ -133,15 +133,6 @@ public class UndoStackTests
         Assert.Equal(CanvasBackground.Dark, _scene.Background);
         _stack.Undo();
         Assert.Equal(CanvasBackground.White, _scene.Background);
-    }
-
-    [Fact]
-    public void Halo_change_is_undoable()
-    {
-        _stack.Execute(new SetHaloCommand(new HaloSettings(false, HaloSettings.Black)));
-        Assert.False(_scene.Halo.Enabled);
-        _stack.Undo();
-        Assert.Equal(HaloSettings.Default, _scene.Halo);
     }
 
     [Fact]

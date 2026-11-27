@@ -9,7 +9,7 @@ using SnapPlan.Core.Settings;
 namespace SnapPlan.App.Editor;
 
 /// <summary>
-/// The pop-up style panel (SPEC §4в): 8 colours, line width, dashed, halo override, delete.
+/// The pop-up style panel (SPEC §4в): 8 colours, line width, dashed, halo on/off and colour, delete.
 /// It only reports choices; <see cref="EditorWindow"/> turns them into commands.
 /// </summary>
 internal sealed class StylePanel
@@ -29,7 +29,9 @@ internal sealed class StylePanel
 
     private readonly Dictionary<Color32, ToggleButton> _colors = [];
     private readonly Dictionary<double, ToggleButton> _widths = [];
-    private readonly Dictionary<HaloMode, ToggleButton> _halo = [];
+    private readonly ToggleButton _halo;
+    private readonly ToggleButton _haloWhite;
+    private readonly ToggleButton _haloBlack;
     private readonly ToggleButton _dashed;
     private readonly Button _delete;
 
@@ -95,22 +97,14 @@ internal sealed class StylePanel
         row.Children.Add(_dashed);
 
         row.Children.Add(Chrome.Separator(20));
-        row.Children.Add(Chrome.IconPath(Icons.Halo, null, 16));
-        foreach (var mode in Enum.GetValues<HaloMode>())
-        {
-            var button = new ToggleButton
-            {
-                Focusable = false,
-                ToolTip = Strings.HaloModeTip(mode),
-                Height = 30,
-                Padding = new Thickness(6, 0, 6, 0),
-                Margin = new Thickness(0),
-                Content = mode.ToString(),
-            };
-            button.Click += (_, _) => HaloModePicked?.Invoke(mode);
-            _halo[mode] = button;
-            row.Children.Add(button);
-        }
+        _halo = Chrome.IconToggle(Icons.Halo, Strings.HaloToggle, 34);
+        _halo.Height = 30;
+        _halo.Click += (_, _) => HaloToggled?.Invoke(_halo.IsChecked == true);
+        row.Children.Add(_halo);
+        _haloWhite = HaloSwatch(ShapeStyle.HaloWhite, Strings.HaloWhite);
+        _haloBlack = HaloSwatch(ShapeStyle.HaloBlack, Strings.HaloBlack);
+        row.Children.Add(_haloWhite);
+        row.Children.Add(_haloBlack);
 
         _delete = Chrome.IconButton(Icons.Delete, Strings.Delete, 30, 30, 18);
         _delete.Margin = new Thickness(4, 0, 0, 0);
@@ -132,7 +126,9 @@ internal sealed class StylePanel
 
     public event Action<bool>? DashedToggled;
 
-    public event Action<HaloMode>? HaloModePicked;
+    public event Action<bool>? HaloToggled;
+
+    public event Action<Color32>? HaloColorPicked;
 
     public event Action? DeleteClicked;
 
@@ -145,11 +141,37 @@ internal sealed class StylePanel
         foreach (var (width, button) in _widths)
             button.IsChecked = Math.Abs(width - widthDip) < 0.01;
         _dashed.IsChecked = style.Dashed;
-        foreach (var (mode, button) in _halo)
-            button.IsChecked = mode == style.Halo;
+        _halo.IsChecked = style.Halo;
+        _haloWhite.IsChecked = style.HaloColor == ShapeStyle.HaloWhite;
+        _haloBlack.IsChecked = style.HaloColor == ShapeStyle.HaloBlack;
+        _haloWhite.IsEnabled = _haloBlack.IsEnabled = style.Halo;
         _delete.Visibility = forSelection ? Visibility.Visible : Visibility.Collapsed;
         View.Visibility = Visibility.Visible;
     }
 
     public void Hide() => View.Visibility = Visibility.Collapsed;
+
+    private ToggleButton HaloSwatch(Color32 color, string tip)
+    {
+        var button = new ToggleButton
+        {
+            Focusable = false,
+            ToolTip = tip,
+            Width = 24,
+            Height = 30,
+            Padding = new Thickness(2),
+            Margin = new Thickness(0),
+            Content = new Border
+            {
+                Width = 12,
+                Height = 12,
+                CornerRadius = new CornerRadius(6),
+                Background = new SolidColorBrush(WpfRenderer.ToColor(color)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(140, 128, 128, 128)),
+                BorderThickness = new Thickness(1),
+            },
+        };
+        button.Click += (_, _) => HaloColorPicked?.Invoke(color);
+        return button;
+    }
 }

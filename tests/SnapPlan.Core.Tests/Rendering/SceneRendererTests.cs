@@ -25,8 +25,8 @@ public class SceneRendererTests
     [Fact]
     public void Draws_background_then_image_then_shapes_inside_clip()
     {
-        var scene = new Scene(100, 50, 1.0, halo: HaloSettings.Default with { Enabled = false });
-        var shape = new RectangleShape(Guid.NewGuid(), new ShapeStyle(Color32.FromHex("#2563EB"), 3, Dashed: true), new RectD(10, 10, 20, 20));
+        var scene = new Scene(100, 50, 1.0);
+        var shape = new RectangleShape(Guid.NewGuid(), new ShapeStyle(Color32.FromHex("#2563EB"), 3, Dashed: true, Halo: false, ShapeStyle.HaloWhite), new RectD(10, 10, 20, 20));
         new UndoStack(scene).Execute(new AddShapesCommand([shape]));
         var r = new RecordingRenderer();
 
@@ -47,9 +47,9 @@ public class SceneRendererTests
     [Fact]
     public void Preview_shapes_replace_scene_shapes()
     {
-        var scene = new Scene(100, 50, 1.0, halo: HaloSettings.Default with { Enabled = false });
+        var scene = new Scene(100, 50, 1.0);
         var r = new RecordingRenderer();
-        var preview = new RectangleShape(Guid.NewGuid(), ShapeStyle.Default(1), new RectD(0, 0, 5, 5));
+        var preview = new RectangleShape(Guid.NewGuid(), ShapeStyle.Default(1) with { Halo = false }, new RectD(0, 0, 5, 5));
 
         SceneRenderer.Render(scene, r, scene.CanvasBounds(), [preview]);
 

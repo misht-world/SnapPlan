@@ -38,7 +38,18 @@ internal sealed class WpfRenderer(DrawingContext dc, BitmapSource baseImage) : I
         dc.DrawGeometry(null, wpfPen, ToGeometry(path));
     }
 
-    public void DrawBaseImage(RectD destination) => dc.DrawImage(baseImage, ToRect(destination));
+    public void DrawBaseImage(RectD destination, bool grayscale) =>
+        dc.DrawImage(grayscale ? Grayscale(baseImage) : baseImage, ToRect(destination));
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, BitmapSource> GrayCache = new();
+
+    /// <summary>Gray version of a screenshot, converted once and kept as long as the screenshot lives.</summary>
+    private static BitmapSource Grayscale(BitmapSource source) => GrayCache.GetValue(source, s =>
+    {
+        var gray = new FormatConvertedBitmap(s, PixelFormats.Gray8, null, 0);
+        gray.Freeze();
+        return gray;
+    });
 
     public void PushClip(RectD rect) => dc.PushClip(new RectangleGeometry(ToRect(rect)));
 

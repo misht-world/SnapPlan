@@ -5,7 +5,6 @@ using SnapPlan.App.Infrastructure;
 using SnapPlan.App.Overlay;
 using SnapPlan.App.Tray;
 using SnapPlan.Core.Input;
-using SnapPlan.Core.Model;
 using SnapPlan.Core.Settings;
 
 namespace SnapPlan.App;
@@ -39,8 +38,8 @@ internal sealed class AppController(Action exit) : IDisposable
             exit: Exit);
 
         _editors = new EditorManager(
-            background: () => _settings.CanvasBackgroundOrDefault,
-            rememberBackground: RememberBackground,
+            preferences: () => _settings.ToPreferences(),
+            remember: RememberPreferences,
             warn: message => _tray.ShowWarning(message));
 
         _overlays = new OverlayController(warn: message => _tray.ShowWarning(message));
@@ -73,11 +72,12 @@ internal sealed class AppController(Action exit) : IDisposable
         exit();
     }
 
-    private void RememberBackground(CanvasBackground background)
+    private void RememberPreferences(EditorPreferences preferences)
     {
-        if (_settings.CanvasBackgroundOrDefault == background)
+        var updated = _settings.WithPreferences(preferences);
+        if (updated == _settings)
             return;
-        _settings = _settings with { CanvasBackground = background.ToString() };
+        _settings = updated;
         try
         {
             _store.Save(_settings);

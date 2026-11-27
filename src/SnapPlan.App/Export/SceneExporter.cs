@@ -32,7 +32,12 @@ internal static class SceneExporter
 
     public static ExportedImage Export(Scene scene, BitmapSource baseImage)
     {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var bitmap = Render(scene, baseImage);
-        return ImageExporter.Export(bitmap, new PixelRect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
+        var rendered = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+        var image = ImageExporter.Export(bitmap, new PixelRect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
+        SnapPlan.App.Infrastructure.Log.Info($"Export {bitmap.PixelWidth}x{bitmap.PixelHeight}: render {rendered.TotalMilliseconds:F0} ms, " +
+            $"total {System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0} ms");
+        return image;
     }
 }

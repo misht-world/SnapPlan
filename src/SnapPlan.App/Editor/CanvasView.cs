@@ -30,6 +30,10 @@ internal sealed class CanvasView : FrameworkElement
     private readonly DispatcherTimer _autoPan = new() { Interval = TimeSpan.FromMilliseconds(30) };
     private Point? _panFrom;
 
+    // Drag responsiveness diagnostics (frames drawn while a tool drags), logged when the drag ends.
+    private long _dragStarted;
+    private int _dragFrames;
+
     public CanvasView(EditorSession session, ViewTransform view)
     {
         _session = session;
@@ -62,6 +66,8 @@ internal sealed class CanvasView : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
+        if (Tool is { IsBusy: true })
+            _dragFrames++;
         dc.DrawRectangle(Pasteboard, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
         var shapes = _session.VisibleShapes.ToList();
@@ -112,6 +118,8 @@ internal sealed class CanvasView : FrameworkElement
         if (e.ChangedButton != MouseButton.Left || Tool is null)
             return;
         CaptureMouse();
+        _dragStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        _dragFrames = 0;
         Tool.PointerDown(View.ToScene(pos), Keyboard.Modifiers);
         e.Handled = true;
     }
@@ -153,6 +161,10 @@ internal sealed class CanvasView : FrameworkElement
             return;
         tool.PointerUp(View.ToScene(e.GetPosition(this)), Keyboard.Modifiers);
         ReleaseMouseCapture();
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(_dragStarted);
+        if (elapsed.TotalMilliseconds > 200 && _dragFrames > 1)
+            SnapPlan.App.Infrastructure.Log.Info($"Drag: {_dragFrames} frames in {elapsed.TotalMilliseconds:F0} ms " +
+                $"({_dragFrames / elapsed.TotalSeconds:F0} fps), view {ActualWidth:F0}x{ActualHeight:F0} DIP");
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)

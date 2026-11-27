@@ -2,19 +2,21 @@ using System.Diagnostics;
 using SnapPlan.App.Capture;
 using SnapPlan.App.Export;
 using SnapPlan.App.Infrastructure;
-using SnapPlan.Core.Model;
+using SnapPlan.Core.Settings;
 
 namespace SnapPlan.App.Editor;
 
 /// <summary>Opens editor windows for captures (several may be open) and closes them on exit.</summary>
-internal sealed class EditorManager(Func<CanvasBackground> background, Action<CanvasBackground> rememberBackground, Action<string> warn)
+/// <param name="preferences">Current remembered editor choices (style, halo, fade, background).</param>
+/// <param name="remember">Called when an editor changes one of them.</param>
+internal sealed class EditorManager(Func<EditorPreferences> preferences, Action<EditorPreferences> remember, Action<string> warn)
 {
     private readonly List<EditorWindow> _open = [];
 
     public void Open(CapturedArea area)
     {
         var started = Stopwatch.GetTimestamp();
-        var window = new EditorWindow(area, background(), rememberBackground, Copy);
+        var window = new EditorWindow(area, preferences(), remember, Copy);
         window.Closed += (_, _) =>
         {
             _open.Remove(window);

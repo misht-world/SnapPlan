@@ -3,12 +3,10 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using SnapPlan.App.Capture;
 using SnapPlan.App.Editor.Tools;
@@ -20,67 +18,96 @@ using SnapPlan.Core.Geometry;
 using SnapPlan.Core.Layout;
 using SnapPlan.Core.Model;
 using SnapPlan.Core.Rendering;
-using WpfPath = System.Windows.Shapes.Path;
+using SnapPlan.Core.Settings;
 
 namespace SnapPlan.App.Editor;
 
 /// <summary>
-/// Editor window for one capture (SPEC §2 п. 5, §4в): opens over the selected area, floating toolbar on top,
-/// zoom and canvas-background chips in the corners. Tools live in <see cref="ITool"/> classes.
+/// Editor window for one capture (SPEC §2 п. 5, §4в). Wires the canvas, toolbar, style panel and corner chips
+/// to the session: UI events become commands. Tools live in <see cref="ITool"/> classes.
 /// </summary>
 internal sealed class EditorWindow : Window
 {
-    private static readonly Color Accent = Color.FromRgb(0xC4, 0x29, 0x1D);
+    private const double PanelGapDip = 12;
 
     private readonly CapturedArea _area;
     private readonly EditorPlacement _placement;
     private readonly EditorSession _session;
     private readonly ViewTransform _view = new();
     private readonly CanvasView _canvas;
+    private readonly EditorToolbar _toolbar;
+    private readonly StylePanel _style = new();
+    private readonly Canvas _overlay = new();
     private readonly Dictionary<Key, ITool> _tools;
-    private readonly Dictionary<ITool, ToggleButton> _toolButtons = [];
+    private readonly ITool _selectTool;
     private readonly Dictionary<CanvasBackground, ToggleButton> _backgroundButtons = [];
-    private readonly Rectangle _flash = new() { Fill = Brushes.White, Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+    private readonly Rectangle _flash = new() { Fill = Brushes.White, Opacity = 0, IsHitTestVisible = false };
     private readonly TextBlock _zoomLabel = new() { MinWidth = 44, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Action<CanvasBackground> _rememberBackground;
+    private readonly Action<EditorPreferences> _remember;
     private readonly Action<ExportedImage, IntPtr> _copy;
+    private EditorPreferences _preferences;
     private bool _closingConfirmed;
     private bool _copying;
 
-    public EditorWindow(CapturedArea area, CanvasBackground background, Action<CanvasBackground> rememberBackground, Action<ExportedImage, IntPtr> copy)
+    public EditorWindow(CapturedArea area, EditorPreferences preferences, Action<EditorPreferences> remember, Action<ExportedImage, IntPtr> copy)
     {
         _area = area;
-        _rememberBackground = rememberBackground;
+        _preferences = preferences;
+        _remember = remember;
         _copy = copy;
-        _placement = EditorLayout.Place(area.ScreenRect, area.Monitor.WorkArea, area.Monitor.DpiScale);
+        double dpi = area.Monitor.DpiScale;
+        _placement = EditorLayout.Place(area.ScreenRect, area.Monitor.WorkArea, dpi);
 
-        var scene = new Scene(area.Image.PixelWidth, area.Image.PixelHeight, area.Monitor.DpiScale, background);
-        _session = new EditorSession(scene, area.Image);
+        var scene = new Scene(area.Image.PixelWidth, area.Image.PixelHeight, dpi, preferences.Background, preferences.Halo, preferences.InitialFade);
+        _session = new EditorSession(scene, area.Image) { CurrentStyle = preferences.StyleFor(dpi) };
         _canvas = new CanvasView(_session, _view) { Pasteboard = new SolidColorBrush(SystemTheme.IsDark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4)) };
 
         var select = new SelectTool(_session, _view);
         var rectangle = new RectangleTool(_session, _view);
+        _selectTool = select;
         _tools = new() { [Key.V] = select, [Key.R] = rectangle };
+
+        _toolbar = new EditorToolbar(
+        [
+            new(Icons.Select, Strings.ToolSelect, select),
+            new(Icons.Arrow, Strings.ToolArrow, null),
+            new(Icons.Leader, Strings.ToolLeader, null),
+            new(Icons.Cloud, Strings.ToolCloud, null),
+            new(Icons.Fill, Strings.ToolFill, null),
+            new(Icons.Text, Strings.ToolText, null),
+            new(Icons.Rectangle, Strings.ToolRectangle, rectangle),
+            new(Icons.Ellipse, Strings.ToolEllipse, null),
+        ]);
+        WireToolbar();
+        WireStylePanel();
 
         WindowStartupLocation = WindowStartupLocation.Manual;
         UseLayoutRounding = true;
         Title = Strings.EditorTitle(scene.ImageWidth, scene.ImageHeight);
         Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico"));
 
+        _overlay.Children.Add(_flash);
+        _overlay.Children.Add(_style.View);
         var root = new Grid();
         root.Children.Add(_canvas);
-        root.Children.Add(new Canvas { IsHitTestVisible = false, Children = { _flash } });
-        root.Children.Add(BuildToolbar(select, rectangle));
+        root.Children.Add(_overlay);
+        root.Children.Add(_toolbar.View);
         root.Children.Add(BuildZoomChip());
         root.Children.Add(BuildBackgroundChip());
         Content = root;
 
-        _view.Changed += () => _zoomLabel.Text = $"{Math.Round(_view.Zoom * 100)}%";
-        scene.Changed += UpdateTitleAndBackground;
+        _view.Changed += () =>
+        {
+            _zoomLabel.Text = $"{Math.Round(_view.Zoom * 100)}%";
+            UpdateStylePanel();
+        };
+        scene.Changed += OnSceneChanged;
         _session.Invalidated += ScheduleGrow;
+        _session.Invalidated += UpdateStylePanel;
         _canvas.CanAutoPan = CanAutoPan;
+        root.SizeChanged += (_, _) => UpdateStylePanel();
         SetTool(select);
-        UpdateTitleAndBackground();
+        OnSceneChanged();
     }
 
     public bool HasMarks => _session.HasMarks;
@@ -104,7 +131,409 @@ internal sealed class EditorWindow : Window
         _view.Set(_placement.Zoom, new Point(_placement.ImageOffset.X / dpi, _placement.ImageOffset.Y / dpi));
     }
 
-    // ---------- Auto-grow (SPEC §4в) ----------
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        // Keep the screenshot pixel-exact on the new monitor: same zoom, new device scale.
+        _view.DpiScale = newDpi.DpiScaleX;
+        _view.Set(_view.Zoom, _view.Offset);
+    }
+
+    protected override void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        Activate();
+    }
+
+    // ---------- Keyboard ----------
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (_copying)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var mods = Keyboard.Modifiers;
+        bool ctrl = mods.HasFlag(ModifierKeys.Control);
+        bool shift = mods.HasFlag(ModifierKeys.Shift);
+        e.Handled = true;
+
+        switch (key)
+        {
+            case Key.Space:
+                _canvas.SpacePan = true;
+                break;
+            case Key.Escape:
+                if (_canvas.Tool?.Cancel() == true)
+                    break;
+                if (_session.Selection.Count > 0)
+                    _session.ClearSelection();
+                else
+                    Close();
+                break;
+            case Key.Enter:
+            case Key.C when ctrl:
+                Copy();
+                break;
+            case Key.Z when ctrl && shift:
+            case Key.Y when ctrl:
+                _session.History.Redo();
+                break;
+            case Key.Z when ctrl:
+                _session.History.Undo();
+                break;
+            case Key.D when ctrl:
+                Duplicate();
+                break;
+            case Key.A when ctrl:
+                _session.Select(_session.Scene.Shapes.Select(s => s.Id));
+                break;
+            case Key.D0 or Key.NumPad0 when ctrl:
+                ResetZoom();
+                break;
+            case Key.OemPlus or Key.Add when ctrl:
+                ZoomStep(+1);
+                break;
+            case Key.OemMinus or Key.Subtract when ctrl:
+                ZoomStep(-1);
+                break;
+            case Key.Delete or Key.Back:
+                DeleteSelection();
+                break;
+            case Key.H when !ctrl:
+                ToggleHalo();
+                break;
+            case Key.B when !ctrl:
+                ToggleFade();
+                break;
+            case Key.Left: Nudge(-1, 0, shift); break;
+            case Key.Right: Nudge(1, 0, shift); break;
+            case Key.Up: Nudge(0, -1, shift); break;
+            case Key.Down: Nudge(0, 1, shift); break;
+            default:
+                if (!ctrl && _tools.TryGetValue(key, out var tool))
+                    SetTool(tool);
+                else
+                    e.Handled = false;
+                break;
+        }
+    }
+
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        base.OnPreviewKeyUp(e);
+        if (e.Key == Key.Space)
+            _canvas.SpacePan = false;
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_closingConfirmed || !_session.HasMarks)
+            return;
+        if (!ConfirmDialog.Ask(this, Strings.CloseWithMarksQuestion, Strings.CloseWithoutCopying))
+            e.Cancel = true;
+    }
+
+    // ---------- Actions ----------
+
+    private void SetTool(ITool tool)
+    {
+        _canvas.Tool?.Cancel();
+        _canvas.Tool = tool;
+        UpdateToolbar();
+        UpdateStylePanel();
+    }
+
+    private void DeleteSelection()
+    {
+        if (_session.Selection.Count > 0)
+            _session.Execute(new RemoveShapesCommand(_session.Selection.ToList()));
+    }
+
+    private void Duplicate()
+    {
+        var originals = _session.SelectedShapes;
+        if (originals.Count == 0)
+            return;
+        double offset = 10 * _session.Scene.DpiScale;
+        var copies = originals.Select(s => s.Translate(offset, offset).WithId(Guid.NewGuid())).ToList();
+        _session.Execute(new AddShapesCommand(copies));
+        _session.Select(copies.Select(c => c.Id));
+    }
+
+    private void Nudge(int dx, int dy, bool big)
+    {
+        var before = _session.SelectedShapes;
+        if (before.Count == 0)
+            return;
+        int step = big ? 10 : 1;
+        var after = before.Select(s => s.Translate(dx * step, dy * step)).ToList();
+        _session.Execute(new ReplaceShapesCommand(before, after, mergeKey: "nudge"));
+    }
+
+    private void ZoomStep(int direction) =>
+        _view.ZoomAt(_view.NextStep(direction), new Point(_canvas.ActualWidth / 2, _canvas.ActualHeight / 2));
+
+    private void ResetZoom() =>
+        _view.ZoomAt(1, new Point(_canvas.ActualWidth / 2, _canvas.ActualHeight / 2));
+
+    private void SetBackground(CanvasBackground background)
+    {
+        if (_session.Scene.Background != background)
+            _session.Execute(new SetBackgroundCommand(background));
+        Remember(_preferences with { Background = background });
+    }
+
+    private void ToggleHalo() => SetHalo(_session.Scene.Halo with { Enabled = !_session.Scene.Halo.Enabled });
+
+    private void SetHalo(HaloSettings halo)
+    {
+        if (_session.Scene.Halo != halo)
+            _session.Execute(new SetHaloCommand(halo));
+        Remember(_preferences with { Halo = halo });
+    }
+
+    private void ToggleFade() => SetFade(_session.Scene.Fade with { Enabled = !_session.Scene.Fade.Enabled });
+
+    private void SetFade(FadeSettings fade, string? mergeKey = null)
+    {
+        if (_session.Scene.Fade != fade.Normalized())
+            _session.Execute(new SetFadeCommand(fade, mergeKey));
+        Remember(_preferences.WithFade(_session.Scene.Fade));
+    }
+
+    /// <summary>Applies a style change to the selection (one undo step) or, with nothing selected, to new shapes.</summary>
+    private void ApplyStyle(Func<ShapeStyle, ShapeStyle> change)
+    {
+        var selected = _session.SelectedShapes;
+        if (selected.Count > 0)
+        {
+            var after = selected.Select(s => s.WithStyle(change(s.Style))).ToList();
+            _session.Execute(new ReplaceShapesCommand(selected, after));
+            // The latest choice also becomes the style for new shapes, except a per-mark halo override.
+            _session.CurrentStyle = change(_session.CurrentStyle) with { Halo = _session.CurrentStyle.Halo };
+        }
+        else
+        {
+            _session.CurrentStyle = change(_session.CurrentStyle);
+        }
+        Remember(_preferences.WithStyle(_session.CurrentStyle, _session.Scene.DpiScale));
+        UpdateStylePanel();
+    }
+
+    private void Remember(EditorPreferences preferences)
+    {
+        if (preferences == _preferences)
+            return;
+        _preferences = preferences;
+        _remember(preferences);
+    }
+
+    private void Copy()
+    {
+        if (_copying)
+            return;
+        _copying = true;
+        _style.Hide();
+        try
+        {
+            var image = SceneExporter.Export(_session.Scene, _session.Image);
+            _copy(image, new WindowInteropHelper(this).Handle);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Export failed", ex);
+            _copying = false;
+            return;
+        }
+        Flash(() =>
+        {
+            _closingConfirmed = true;
+            Close();
+        });
+    }
+
+    private void Flash(Action completed)
+    {
+        var r = _view.ToView(RectD.FromPixels(_session.Scene.CanvasBounds()));
+        Canvas.SetLeft(_flash, r.X);
+        Canvas.SetTop(_flash, r.Y);
+        _flash.Width = r.Width;
+        _flash.Height = r.Height;
+        var animation = new DoubleAnimation(0.9, 0, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop };
+        animation.Completed += (_, _) => completed();
+        _flash.BeginAnimation(OpacityProperty, animation);
+    }
+
+    // ---------- Chrome state ----------
+
+    private void WireToolbar()
+    {
+        _toolbar.ToolClicked += SetTool;
+        _toolbar.HaloToggled += ToggleHalo;
+        _toolbar.HaloColorPicked += color => SetHalo(new HaloSettings(Enabled: true, color));
+        _toolbar.FadeToggled += ToggleFade;
+        _toolbar.FadeAmountChanged += amount => SetFade(_session.Scene.Fade with { Enabled = true, Intensity = amount }, mergeKey: "fade-slider");
+        _toolbar.FadeGrayscaleChanged += gray => SetFade(_session.Scene.Fade with { Enabled = true, Grayscale = gray });
+        _toolbar.UndoClicked += () => _session.History.Undo();
+        _toolbar.CopyClicked += Copy;
+    }
+
+    private void WireStylePanel()
+    {
+        double dpi = _area.Monitor.DpiScale;
+        _style.ColorPicked += color => ApplyStyle(s => s with { Color = color });
+        _style.WidthPicked += widthDip => ApplyStyle(s => s with { Width = widthDip * dpi });
+        _style.DashedToggled += dashed => ApplyStyle(s => s with { Dashed = dashed });
+        _style.HaloModePicked += mode => ApplyStyle(s => s with { Halo = mode });
+        _style.DeleteClicked += DeleteSelection;
+    }
+
+    private void OnSceneChanged()
+    {
+        var canvas = _session.Scene.CanvasBounds();
+        Title = Strings.EditorTitle(canvas.Width, canvas.Height);
+        foreach (var (bg, button) in _backgroundButtons)
+            button.IsChecked = bg == _session.Scene.Background;
+        UpdateToolbar();
+    }
+
+    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Halo, _session.Scene.Fade);
+
+    /// <summary>
+    /// Shows the style panel under the selection (above it when there is no room), or docked under the
+    /// toolbar while a drawing tool is active with nothing selected (SPEC §4в). Hidden while dragging.
+    /// </summary>
+    private void UpdateStylePanel()
+    {
+        if (_copying || _canvas.Tool is null || _canvas.Tool.IsBusy || _canvas.ActualWidth <= 0)
+        {
+            _style.Hide();
+            return;
+        }
+
+        var selected = _session.SelectedShapes;
+        if (selected.Count > 0)
+        {
+            _style.Show(selected[0].Style, _session.Scene.DpiScale, forSelection: true);
+            var bounds = selected.Select(_session.Scene.OuterBounds).Aggregate((a, b) => a.Union(b));
+            PlaceStylePanel(_view.ToView(bounds));
+        }
+        else if (_canvas.Tool != _selectTool)
+        {
+            _style.Show(_session.CurrentStyle, _session.Scene.DpiScale, forSelection: false);
+            PlaceStylePanel(null);
+        }
+        else
+        {
+            _style.Hide();
+        }
+    }
+
+    private void PlaceStylePanel(Rect? anchor)
+    {
+        var panel = _style.View;
+        panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = panel.DesiredSize;
+        double width = _canvas.ActualWidth, height = _canvas.ActualHeight;
+        double toolbarBottom = _toolbar.View.ActualHeight + _toolbar.View.Margin.Top;
+        double top = toolbarBottom + 6;
+        double bottomLimit = height - EditorLayout.BottomMargin;
+
+        double x, y;
+        if (anchor is { } r)
+        {
+            x = r.Left + r.Width / 2 - size.Width / 2;
+            y = r.Bottom + PanelGapDip;
+            if (y + size.Height > bottomLimit)
+                y = r.Top - PanelGapDip - size.Height;
+            y = Math.Clamp(y, top, Math.Max(top, bottomLimit - size.Height));
+        }
+        else
+        {
+            x = (width - size.Width) / 2;
+            y = top;
+        }
+        Canvas.SetLeft(panel, Math.Clamp(x, 8, Math.Max(8, width - size.Width - 8)));
+        Canvas.SetTop(panel, y);
+    }
+
+    private FrameworkElement BuildZoomChip()
+    {
+        // Zoom is Ctrl+wheel; the chip only shows the level and resets it to 100 % on click.
+        var reset = new Button { Content = _zoomLabel, ToolTip = Strings.ZoomReset, Focusable = false, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(6, 4, 6, 4) };
+        reset.Click += (_, _) => ResetZoom();
+        return Chrome.Floating(reset, HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(12, 0, 0, 12));
+    }
+
+    private FrameworkElement BuildBackgroundChip()
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(new TextBlock { Text = Strings.Canvas, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 8, 0), Opacity = 0.75 });
+        foreach (var bg in Enum.GetValues<CanvasBackground>())
+        {
+            var button = new ToggleButton
+            {
+                Focusable = false,
+                ToolTip = Strings.Background(bg),
+                Width = 34,
+                Height = 28,
+                Padding = new Thickness(3),
+                Margin = new Thickness(1, 0, 1, 0),
+                Content = new Border
+                {
+                    Width = 24,
+                    Height = 18,
+                    CornerRadius = new CornerRadius(3),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)),
+                    BorderThickness = new Thickness(1),
+                    Background = SwatchBrush(bg),
+                },
+            };
+            button.Click += (_, _) => SetBackground(bg);
+            _backgroundButtons[bg] = button;
+            panel.Children.Add(button);
+        }
+        return Chrome.Floating(panel, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 12, 12));
+    }
+
+    /// <summary>A preview swatch drawn with the same painter as the canvas (half-size grid).</summary>
+    private static Brush SwatchBrush(CanvasBackground bg)
+    {
+        var drawing = new DrawingGroup();
+        using (var dc = drawing.Open())
+        {
+            dc.PushTransform(new ScaleTransform(0.5, 0.5));
+            CanvasBackgroundPainter.Paint(new WpfRenderer(dc, null!), bg, new RectD(-10, -10, 68, 56));
+            dc.Pop();
+        }
+        var brush = new DrawingBrush(drawing) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
+        brush.Freeze();
+        return brush;
+    }
+
+    // ---------- Window placement and auto-grow (SPEC §4в) ----------
+
+    private void PlaceWindow(IntPtr hwnd)
+    {
+        var client = _placement.Client;
+        // Move onto the target monitor first so WPF switches to its DPI, then size the frame around the client area.
+        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, client.X, client.Y, 200, 200, NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+
+        var rect = new NativeMethods.RECT { Left = client.Left, Top = client.Top, Right = client.Right, Bottom = client.Bottom };
+        uint style = (uint)(long)NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_STYLE);
+        uint exStyle = (uint)(long)NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
+        uint dpi = (uint)Math.Round(96 * _area.Monitor.DpiScale);
+        if (!NativeMethods.AdjustWindowRectExForDpi(ref rect, style, false, exStyle, dpi))
+            Log.Warn($"AdjustWindowRectExForDpi failed, Win32 error {Marshal.GetLastPInvokeError()}");
+        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
+            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+    }
 
     private bool _growScheduled;
     private PixelRect? _lastCanvas;
@@ -188,411 +617,4 @@ internal sealed class EditorWindow : Window
         var w = info.rcWork;
         return new PixelRect(w.Left, w.Top, w.Right - w.Left, w.Bottom - w.Top);
     }
-
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
-    {
-        base.OnDpiChanged(oldDpi, newDpi);
-        // Keep the screenshot pixel-exact on the new monitor: same zoom, new device scale.
-        _view.DpiScale = newDpi.DpiScaleX;
-        _view.Set(_view.Zoom, _view.Offset);
-    }
-
-    protected override void OnContentRendered(EventArgs e)
-    {
-        base.OnContentRendered(e);
-        Activate();
-    }
-
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    {
-        base.OnPreviewKeyDown(e);
-        if (_copying)
-        {
-            e.Handled = true;
-            return;
-        }
-
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        var mods = Keyboard.Modifiers;
-        bool ctrl = mods.HasFlag(ModifierKeys.Control);
-        bool shift = mods.HasFlag(ModifierKeys.Shift);
-        e.Handled = true;
-
-        switch (key)
-        {
-            case Key.Space:
-                _canvas.SpacePan = true;
-                break;
-            case Key.Escape:
-                if (_canvas.Tool?.Cancel() == true)
-                    break;
-                if (_session.Selection.Count > 0)
-                    _session.ClearSelection();
-                else
-                    Close();
-                break;
-            case Key.Enter:
-            case Key.C when ctrl:
-                Copy();
-                break;
-            case Key.Z when ctrl && shift:
-            case Key.Y when ctrl:
-                _session.History.Redo();
-                break;
-            case Key.Z when ctrl:
-                _session.History.Undo();
-                break;
-            case Key.D when ctrl:
-                Duplicate();
-                break;
-            case Key.A when ctrl:
-                _session.Select(_session.Scene.Shapes.Select(s => s.Id));
-                break;
-            case Key.D0 or Key.NumPad0 when ctrl:
-                ResetZoom();
-                break;
-            case Key.OemPlus or Key.Add when ctrl:
-                ZoomStep(+1);
-                break;
-            case Key.OemMinus or Key.Subtract when ctrl:
-                ZoomStep(-1);
-                break;
-            case Key.Delete or Key.Back:
-                DeleteSelection();
-                break;
-            case Key.Left: Nudge(-1, 0, shift); break;
-            case Key.Right: Nudge(1, 0, shift); break;
-            case Key.Up: Nudge(0, -1, shift); break;
-            case Key.Down: Nudge(0, 1, shift); break;
-            default:
-                if (!ctrl && _tools.TryGetValue(key, out var tool))
-                    SetTool(tool);
-                else
-                    e.Handled = false;
-                break;
-        }
-    }
-
-    protected override void OnPreviewKeyUp(KeyEventArgs e)
-    {
-        base.OnPreviewKeyUp(e);
-        if (e.Key == Key.Space)
-            _canvas.SpacePan = false;
-    }
-
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        base.OnClosing(e);
-        if (_closingConfirmed || !_session.HasMarks)
-            return;
-        if (!ConfirmDialog.Ask(this, Strings.CloseWithMarksQuestion, Strings.CloseWithoutCopying))
-            e.Cancel = true;
-    }
-
-    private void SetTool(ITool tool)
-    {
-        _canvas.Tool?.Cancel();
-        _canvas.Tool = tool;
-        foreach (var (t, button) in _toolButtons)
-            button.IsChecked = t == tool;
-    }
-
-    private void DeleteSelection()
-    {
-        if (_session.Selection.Count > 0)
-            _session.Execute(new RemoveShapesCommand(_session.Selection.ToList()));
-    }
-
-    private void Duplicate()
-    {
-        var originals = _session.SelectedShapes;
-        if (originals.Count == 0)
-            return;
-        double offset = 10 * _session.Scene.DpiScale;
-        var copies = originals.Select(s => s.Translate(offset, offset).WithId(Guid.NewGuid())).ToList();
-        _session.Execute(new AddShapesCommand(copies));
-        _session.Select(copies.Select(c => c.Id));
-    }
-
-    private void Nudge(int dx, int dy, bool big)
-    {
-        var before = _session.SelectedShapes;
-        if (before.Count == 0)
-            return;
-        int step = big ? 10 : 1;
-        var after = before.Select(s => s.Translate(dx * step, dy * step)).ToList();
-        _session.Execute(new ReplaceShapesCommand(before, after, mergeKey: "nudge"));
-    }
-
-    private void ZoomStep(int direction)
-    {
-        var center = new Point(_canvas.ActualWidth / 2, _canvas.ActualHeight / 2);
-        _view.ZoomAt(_view.NextStep(direction), center);
-    }
-
-    private void ResetZoom()
-    {
-        var center = new Point(_canvas.ActualWidth / 2, _canvas.ActualHeight / 2);
-        _view.ZoomAt(1, center);
-    }
-
-    private void SetBackground(CanvasBackground background)
-    {
-        if (_session.Scene.Background != background)
-            _session.Execute(new SetBackgroundCommand(background));
-        _rememberBackground(background);
-    }
-
-    private void UpdateTitleAndBackground()
-    {
-        var canvas = _session.Scene.CanvasBounds();
-        Title = Strings.EditorTitle(canvas.Width, canvas.Height);
-        foreach (var (bg, button) in _backgroundButtons)
-            button.IsChecked = bg == _session.Scene.Background;
-    }
-
-    private void Copy()
-    {
-        if (_copying)
-            return;
-        _copying = true;
-        try
-        {
-            var image = SceneExporter.Export(_session.Scene, _session.Image);
-            _copy(image, new WindowInteropHelper(this).Handle);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Export failed", ex);
-            _copying = false;
-            return;
-        }
-        Flash(() =>
-        {
-            _closingConfirmed = true;
-            Close();
-        });
-    }
-
-    private void Flash(Action completed)
-    {
-        var r = _view.ToView(RectD.FromPixels(_session.Scene.CanvasBounds()));
-        Canvas.SetLeft(_flash, r.X);
-        Canvas.SetTop(_flash, r.Y);
-        _flash.Width = r.Width;
-        _flash.Height = r.Height;
-        var animation = new DoubleAnimation(0.9, 0, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop };
-        animation.Completed += (_, _) => completed();
-        _flash.BeginAnimation(OpacityProperty, animation);
-    }
-
-    private void PlaceWindow(IntPtr hwnd)
-    {
-        var client = _placement.Client;
-        // Move onto the target monitor first so WPF switches to its DPI, then size the frame around the client area.
-        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, client.X, client.Y, 200, 200, NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
-
-        var rect = new NativeMethods.RECT { Left = client.Left, Top = client.Top, Right = client.Right, Bottom = client.Bottom };
-        uint style = (uint)(long)NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_STYLE);
-        uint exStyle = (uint)(long)NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
-        uint dpi = (uint)Math.Round(96 * _area.Monitor.DpiScale);
-        if (!NativeMethods.AdjustWindowRectExForDpi(ref rect, style, false, exStyle, dpi))
-            Log.Warn($"AdjustWindowRectExForDpi failed, Win32 error {Marshal.GetLastPInvokeError()}");
-        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
-            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
-    }
-
-    // ---------- Chrome ----------
-
-    private FrameworkElement BuildToolbar(ITool select, ITool rectangle)
-    {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal };
-        void AddTool(string icon, string tip, ITool? tool)
-        {
-            var button = IconToggle(icon, tool is null ? tip + Strings.ComingSoon : tip);
-            button.IsEnabled = tool is not null;
-            if (tool is not null)
-            {
-                _toolButtons[tool] = button;
-                button.Click += (_, _) => SetTool(tool);
-            }
-            panel.Children.Add(button);
-        }
-
-        AddTool(Icons.Select, Strings.ToolSelect, select);
-        AddTool(Icons.Arrow, Strings.ToolArrow, null);
-        AddTool(Icons.Leader, Strings.ToolLeader, null);
-        AddTool(Icons.Cloud, Strings.ToolCloud, null);
-        AddTool(Icons.Fill, Strings.ToolFill, null);
-        AddTool(Icons.Text, Strings.ToolText, null);
-        AddTool(Icons.Rectangle, Strings.ToolRectangle, rectangle);
-        AddTool(Icons.Ellipse, Strings.ToolEllipse, null);
-        panel.Children.Add(Separator());
-        foreach (var (icon, tip) in new[] { (Icons.Halo, Strings.ToggleHalo), (Icons.Sketch, Strings.ToggleSketch), (Icons.Fade, Strings.ToggleFade) })
-        {
-            var toggle = IconToggle(icon, tip + Strings.ComingSoon);
-            toggle.IsEnabled = false;
-            panel.Children.Add(toggle);
-        }
-        panel.Children.Add(Separator());
-
-        var undo = IconButton(Icons.Undo, Strings.Undo);
-        undo.Click += (_, _) => _session.History.Undo();
-        panel.Children.Add(undo);
-
-        var copy = new Button
-        {
-            Focusable = false,
-            ToolTip = Strings.CopyTip,
-            Margin = new Thickness(6, 0, 0, 0),
-            Padding = new Thickness(14, 6, 14, 6),
-            Background = new SolidColorBrush(Accent),
-            Foreground = Brushes.White,
-            BorderThickness = new Thickness(0),
-            FontWeight = FontWeights.SemiBold,
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Children =
-                {
-                    IconPath(Icons.Copy, Brushes.White, 16),
-                    new TextBlock { Text = Strings.Copy, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
-                },
-            },
-        };
-        copy.Click += (_, _) => Copy();
-        panel.Children.Add(copy);
-
-        return Floating(panel, HorizontalAlignment.Center, VerticalAlignment.Top, new Thickness(0, 10, 0, 0), 12);
-    }
-
-    private FrameworkElement BuildZoomChip()
-    {
-        // Zoom is Ctrl+wheel; the chip only shows the level and resets it to 100 % on click.
-        var reset = new Button { Content = _zoomLabel, ToolTip = Strings.ZoomReset, Focusable = false, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(6, 4, 6, 4) };
-        reset.Click += (_, _) => ResetZoom();
-        return Floating(reset, HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(12, 0, 0, 12), 8);
-    }
-
-    private FrameworkElement BuildBackgroundChip()
-    {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal };
-        panel.Children.Add(new TextBlock { Text = Strings.Canvas, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 8, 0), Opacity = 0.75 });
-        foreach (var bg in Enum.GetValues<CanvasBackground>())
-        {
-            var button = new ToggleButton
-            {
-                Focusable = false,
-                ToolTip = Strings.Background(bg),
-                Width = 34,
-                Height = 28,
-                Padding = new Thickness(3),
-                Margin = new Thickness(1, 0, 1, 0),
-                Content = new Border
-                {
-                    Width = 24,
-                    Height = 18,
-                    CornerRadius = new CornerRadius(3),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)),
-                    BorderThickness = new Thickness(1),
-                    Background = SwatchBrush(bg),
-                },
-            };
-            button.Click += (_, _) => SetBackground(bg);
-            _backgroundButtons[bg] = button;
-            panel.Children.Add(button);
-        }
-        return Floating(panel, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 12, 12), 8);
-    }
-
-    /// <summary>A preview swatch drawn with the same painter as the canvas (shrunk grid).</summary>
-    private static Brush SwatchBrush(CanvasBackground bg)
-    {
-        var drawing = new DrawingGroup();
-        using (var dc = drawing.Open())
-        {
-            // Half-size grid: two or three cells per swatch, enough to tell the presets apart.
-            dc.PushTransform(new ScaleTransform(0.5, 0.5));
-            CanvasBackgroundPainter.Paint(new WpfRenderer(dc, null!), bg, new RectD(-10, -10, 68, 56));
-            dc.Pop();
-        }
-        var brush = new DrawingBrush(drawing) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
-        brush.Freeze();
-        return brush;
-    }
-
-    private static Border Floating(UIElement content, HorizontalAlignment h, VerticalAlignment v, Thickness margin, double radius)
-    {
-        var border = new Border
-        {
-            Child = content,
-            HorizontalAlignment = h,
-            VerticalAlignment = v,
-            Margin = margin,
-            Padding = new Thickness(4),
-            CornerRadius = new CornerRadius(radius),
-            BorderThickness = new Thickness(1),
-            Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = 0.18 },
-        };
-        // Fluent theme brushes (ThemeMode=System), so the chrome follows light/dark like the buttons inside it.
-        border.SetResourceReference(Border.BackgroundProperty, "SolidBackgroundFillColorTertiaryBrush");
-        border.SetResourceReference(Border.BorderBrushProperty, "SurfaceStrokeColorDefaultBrush");
-        border.SetResourceReference(TextElement.ForegroundProperty, "TextFillColorPrimaryBrush");
-        return border;
-    }
-
-    private static ToggleButton IconToggle(string icon, string tip) => new()
-    {
-        Focusable = false,
-        ToolTip = tip,
-        Width = 38,
-        Height = 38,
-        Padding = new Thickness(0),
-        Margin = new Thickness(1, 0, 1, 0),
-        Content = IconPath(icon, null, 20),
-    };
-
-    private static Button IconButton(string icon, string tip) => new()
-    {
-        Focusable = false,
-        ToolTip = tip,
-        Width = 38,
-        Height = 38,
-        Padding = new Thickness(0),
-        Background = Brushes.Transparent,
-        BorderThickness = new Thickness(0),
-        Content = IconPath(icon, null, 18),
-    };
-
-    private static WpfPath IconPath(string data, Brush? stroke, double size)
-    {
-        var path = new WpfPath
-        {
-            Data = Icons.Parse(data),
-            StrokeThickness = 1.6,
-            StrokeLineJoin = PenLineJoin.Round,
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round,
-            Stretch = Stretch.None,
-            Width = 24,
-            Height = 24,
-            LayoutTransform = new ScaleTransform(size / 24, size / 24),
-        };
-        if (stroke is not null)
-            path.Stroke = stroke;
-        else
-            path.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Control.Foreground))
-            {
-                RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Control), 1),
-            });
-        return path;
-    }
-
-    private static Rectangle Separator() => new()
-    {
-        Width = 1,
-        Height = 24,
-        Margin = new Thickness(6, 0, 6, 0),
-        Fill = new SolidColorBrush(Color.FromArgb(60, 128, 128, 128)),
-    };
 }

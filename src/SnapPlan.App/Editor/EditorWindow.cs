@@ -430,6 +430,12 @@ internal sealed class EditorWindow : Window
     {
         double dpi = _area.Monitor.DpiScale;
         _style.ColorPicked += color => ApplyStyle(s => s with { Color = color });
+        _style.CustomColorRequested += () =>
+        {
+            var current = (_text.Target ?? _session.SelectedShapes.FirstOrDefault())?.Style.Color ?? _session.CurrentStyle.Color;
+            if (ColorPicker.Pick(new WindowInteropHelper(this).Handle, current) is { } picked)
+                ApplyStyle(s => s with { Color = picked });
+        };
         _style.WidthPicked += widthDip => ApplyStyle(s => s with { Width = widthDip * dpi });
         _style.DashedToggled += dashed => ApplyStyle(s => s with { Dashed = dashed });
         _style.HaloToggled += on => ApplyStyle(s => s with { Halo = on });

@@ -28,6 +28,7 @@ internal sealed class TrayIcon : IDisposable
                     new Separator(),
                     MenuItem(Strings.MenuOpenSettings, openSettings),
                     MenuItem(Strings.MenuReloadSettings, reloadSettings),
+                    AutostartItem(),
                     new Separator(),
                     MenuItem(Strings.MenuExit, exit),
                 },
@@ -52,6 +53,20 @@ internal sealed class TrayIcon : IDisposable
     {
         Log.Info($"Notification: {message}");
         _icon.ShowNotification(Strings.AppName, message, kind);
+    }
+
+    /// <summary>"Start with Windows" with a check mark that always shows the registry's state.</summary>
+    private MenuItem AutostartItem()
+    {
+        var item = new MenuItem { Header = Strings.MenuStartWithWindows, IsCheckable = true };
+        item.Loaded += (_, _) => item.IsChecked = Autostart.IsEnabled;
+        item.Click += (_, _) =>
+        {
+            if (!Autostart.Set(item.IsChecked))
+                ShowWarning(Strings.AutostartFailed);
+            item.IsChecked = Autostart.IsEnabled;
+        };
+        return item;
     }
 
     private static MenuItem MenuItem(string header, Action action, bool bold = false)

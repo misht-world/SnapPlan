@@ -1,0 +1,40 @@
+name: Release
+
+# Push a tag like v1.0.0 to build, test and publish SnapPlan.exe to GitHub Releases.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Version from tag
+        id: version
+        shell: pwsh
+        run: echo "number=$('${{ github.ref_name }}'.TrimStart('v'))" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Publish single-file exe
+        run: >
+          dotnet publish src/SnapPlan.App -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:Version=${{ steps.version.outputs.number }}
+          -o publish
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SnapPlan ${{ github.ref_name }}
+          files: publish/SnapPlan.exe
+          generate_release_notes: true

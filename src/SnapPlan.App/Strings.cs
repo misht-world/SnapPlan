@@ -9,6 +9,8 @@ internal static class Strings
     public const string MenuOpenSettings = "Open settings";
     public const string MenuReloadSettings = "Reload settings";
     public const string MenuExit = "Exit";
+    public const string MenuStartWithWindows = "Start with Windows";
+    public const string AutostartFailed = "Could not change \"Start with Windows\". See the log for details.";
 
     public static string TrayToolTip(string hotkey) => $"SnapPlan — {hotkey}";
 
@@ -64,6 +66,8 @@ internal static class Strings
     public const string FadeAmount = "Fade amount";
     public const string Grayscale = "Grayscale";
     public const string Dashed = "Dashed line";
+    public const string CustomColor = "Custom colour";
+    public const string MoreColors = "More colours…";
     public const string HeadFilled = "Filled arrowhead";
     public const string HeadOpen = "Open arrowhead";
     public const string HeadNone = "No arrowhead";

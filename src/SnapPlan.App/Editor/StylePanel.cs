@@ -42,6 +42,9 @@ internal sealed class StylePanel
 
     private readonly Dictionary<Color32, ToggleButton> _colors = [];
     private readonly Dictionary<double, ToggleButton> _widths = [];
+    private readonly ToggleButton _customSwatch;
+    private readonly Border _customSwatchDot;
+    private Color32? _customColor;
     private readonly ToggleButton _dashed;
     private readonly Dictionary<ArrowHead, ToggleButton> _heads = [];
     private readonly ToggleButton _bothEnds;
@@ -78,6 +81,22 @@ internal sealed class StylePanel
             _colors[color] = swatch;
             row.Children.Add(swatch);
         }
+
+        // A colour outside the palette shows as a ninth swatch; "+" opens the Windows colour dialog.
+        _customSwatchDot = new Border
+        {
+            Width = 16,
+            Height = 16,
+            CornerRadius = new CornerRadius(8),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)),
+            BorderThickness = new Thickness(1),
+        };
+        _customSwatch = Toggle(Strings.CustomColor, 26, _customSwatchDot);
+        _customSwatch.Click += (_, _) => { if (_customColor is { } c) ColorPicked?.Invoke(c); };
+        row.Children.Add(_customSwatch);
+        var more = Chrome.IconButton(Icons.Plus, Strings.MoreColors, 26, 30, 16);
+        more.Click += (_, _) => CustomColorRequested?.Invoke();
+        row.Children.Add(more);
 
         // Lines: width and dashes.
         Group(row, StyleKinds.Lines, Chrome.Separator(20));
@@ -177,6 +196,9 @@ internal sealed class StylePanel
 
     public event Action<Color32>? ColorPicked;
 
+    /// <summary>"+" pressed: the window opens the colour dialog.</summary>
+    public event Action? CustomColorRequested;
+
     /// <summary>Width in DIP.</summary>
     public event Action<double>? WidthPicked;
 
@@ -211,6 +233,14 @@ internal sealed class StylePanel
 
         foreach (var (color, button) in _colors)
             button.IsChecked = color == style.Color;
+        bool custom = !_colors.ContainsKey(style.Color);
+        if (custom)
+        {
+            _customColor = style.Color;
+            _customSwatchDot.Background = new SolidColorBrush(WpfRenderer.ToColor(style.Color));
+        }
+        _customSwatch.Visibility = _customColor is null ? Visibility.Collapsed : Visibility.Visible;
+        _customSwatch.IsChecked = custom;
         double widthDip = style.Width / dpiScale;
         foreach (var (width, button) in _widths)
             button.IsChecked = Math.Abs(width - widthDip) < 0.01;

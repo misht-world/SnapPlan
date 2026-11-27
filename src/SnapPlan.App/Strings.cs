@@ -56,9 +56,7 @@ internal static class Strings
     public const string Undo = "Undo (Ctrl+Z)";
     public const string Copy = "Copy";
     public const string CopyTip = "Copy to clipboard and close (Ctrl+C)";
-    public const string ZoomIn = "Zoom in (Ctrl+wheel)";
-    public const string ZoomOut = "Zoom out (Ctrl+wheel)";
-    public const string ZoomReset = "Actual size (Ctrl+0)";
+    public const string ZoomReset = "Zoom: Ctrl+wheel. Click for actual size (Ctrl+0)";
     public const string Canvas = "Canvas";
 
     public static string Background(SnapPlan.Core.Model.CanvasBackground bg) => bg switch

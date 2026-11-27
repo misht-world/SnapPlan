@@ -77,6 +77,8 @@ internal sealed class EditorWindow : Window
 
         _view.Changed += () => _zoomLabel.Text = $"{Math.Round(_view.Zoom * 100)}%";
         scene.Changed += UpdateTitleAndBackground;
+        _session.Invalidated += ScheduleGrow;
+        _canvas.CanAutoPan = CanAutoPan;
         SetTool(select);
         UpdateTitleAndBackground();
     }
@@ -100,6 +102,91 @@ internal sealed class EditorWindow : Window
         double dpi = _area.Monitor.DpiScale;
         _view.DpiScale = dpi;
         _view.Set(_placement.Zoom, new Point(_placement.ImageOffset.X / dpi, _placement.ImageOffset.Y / dpi));
+    }
+
+    // ---------- Auto-grow (SPEC §4в) ----------
+
+    private bool _growScheduled;
+    private PixelRect? _lastCanvas;
+
+    /// <summary>Coalesces many invalidations (one per mouse move) into one check per frame.</summary>
+    private void ScheduleGrow()
+    {
+        if (_growScheduled || !IsLoaded)
+            return;
+        _growScheduled = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, GrowToFitCanvas);
+    }
+
+    /// <summary>
+    /// When marks go past the visible area, stretches the window toward them, within the monitor's work area.
+    /// The content stays where it is on screen (growing left/up shifts the view by the same amount).
+    /// </summary>
+    private void GrowToFitCanvas()
+    {
+        _growScheduled = false;
+        if (WindowState != WindowState.Normal || _canvas.ActualWidth <= 0)
+            return;
+
+        // Grow only toward sides where the canvas itself grew: panning or zooming the view never resizes the window.
+        var current = _canvas.CurrentCanvas;
+        var previous = _lastCanvas ?? current;
+        _lastCanvas = current;
+        bool grewLeft = current.Left < previous.Left, grewRight = current.Right > previous.Right;
+        bool grewTop = current.Top < previous.Top, grewBottom = current.Bottom > previous.Bottom;
+        if (!(grewLeft || grewRight || grewTop || grewBottom))
+            return;
+
+        var canvas = _view.ToView(RectD.FromPixels(current));
+        double needLeft = grewLeft ? Math.Max(0, EditorLayout.SideMargin - canvas.Left) : 0;
+        double needRight = grewRight ? Math.Max(0, canvas.Right + EditorLayout.SideMargin - _canvas.ActualWidth) : 0;
+        double needTop = grewTop ? Math.Max(0, EditorLayout.TopMargin - canvas.Top) : 0;
+        double needBottom = grewBottom ? Math.Max(0, canvas.Bottom + EditorLayout.BottomMargin - _canvas.ActualHeight) : 0;
+        if (needLeft + needRight + needTop + needBottom < 0.5)
+            return;
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (!NativeMethods.GetWindowRect(hwnd, out var r))
+            return;
+        var work = WorkAreaOf(hwnd);
+        double dpi = _view.DpiScale;
+        int left = Math.Max(work.Left, r.Left - (int)Math.Ceiling(needLeft * dpi));
+        int top = Math.Max(work.Top, r.Top - (int)Math.Ceiling(needTop * dpi));
+        int right = Math.Min(work.Right, r.Right + (int)Math.Ceiling(needRight * dpi));
+        int bottom = Math.Min(work.Bottom, r.Bottom + (int)Math.Ceiling(needBottom * dpi));
+        if (left == r.Left && top == r.Top && right == r.Right && bottom == r.Bottom)
+            return; // Already at the screen edge: auto-pan takes over.
+
+        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, left, top, right - left, bottom - top,
+            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+        int movedLeft = r.Left - left, movedTop = r.Top - top;
+        if (movedLeft != 0 || movedTop != 0)
+            _view.Set(_view.Zoom, _view.Offset + new Vector(movedLeft / dpi, movedTop / dpi));
+    }
+
+    /// <summary>Auto-pan only once the window cannot grow toward <paramref name="direction"/> any more.</summary>
+    private bool CanAutoPan(Vector direction)
+    {
+        if (WindowState != WindowState.Normal)
+            return true;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (!NativeMethods.GetWindowRect(hwnd, out var r))
+            return true;
+        var work = WorkAreaOf(hwnd);
+        const int slack = 12; // invisible resize borders
+        return (direction.X < 0 && r.Left <= work.Left + slack)
+            || (direction.X > 0 && r.Right >= work.Right - slack)
+            || (direction.Y < 0 && r.Top <= work.Top + slack)
+            || (direction.Y > 0 && r.Bottom >= work.Bottom - slack);
+    }
+
+    private static PixelRect WorkAreaOf(IntPtr hwnd)
+    {
+        var monitor = NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+        var info = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        NativeMethods.GetMonitorInfo(monitor, ref info);
+        var w = info.rcWork;
+        return new PixelRect(w.Left, w.Top, w.Right - w.Left, w.Bottom - w.Top);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -381,14 +468,10 @@ internal sealed class EditorWindow : Window
 
     private FrameworkElement BuildZoomChip()
     {
-        var minus = TextButton("−", Strings.ZoomOut);
-        minus.Click += (_, _) => ZoomStep(-1);
-        var plus = TextButton("+", Strings.ZoomIn);
-        plus.Click += (_, _) => ZoomStep(+1);
-        var reset = new Button { Content = _zoomLabel, ToolTip = Strings.ZoomReset, Focusable = false, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 2, 4, 2) };
+        // Zoom is Ctrl+wheel; the chip only shows the level and resets it to 100 % on click.
+        var reset = new Button { Content = _zoomLabel, ToolTip = Strings.ZoomReset, Focusable = false, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(6, 4, 6, 4) };
         reset.Click += (_, _) => ResetZoom();
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Children = { minus, reset, plus } };
-        return Floating(panel, HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(12, 0, 0, 12), 8);
+        return Floating(reset, HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(12, 0, 0, 12), 8);
     }
 
     private FrameworkElement BuildBackgroundChip()
@@ -479,18 +562,6 @@ internal sealed class EditorWindow : Window
         Background = Brushes.Transparent,
         BorderThickness = new Thickness(0),
         Content = IconPath(icon, null, 18),
-    };
-
-    private static Button TextButton(string text, string tip) => new()
-    {
-        Focusable = false,
-        ToolTip = tip,
-        Width = 30,
-        Height = 28,
-        Padding = new Thickness(0),
-        Background = Brushes.Transparent,
-        BorderThickness = new Thickness(0),
-        Content = text,
     };
 
     private static WpfPath IconPath(string data, Brush? stroke, double size)

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using SnapPlan.App.Editor.Tools;
 using SnapPlan.App.Rendering;
 using SnapPlan.Core.Geometry;
@@ -22,7 +23,11 @@ internal sealed class CanvasView : FrameworkElement
     private static readonly Pen HandlePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(47, 111, 222)), 1.2));
     private static readonly Pen CanvasEdgePen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)), 1));
 
+    private const double AutoPanZoneDip = 16;
+    private const double AutoPanMaxStepDip = 24;
+
     private readonly EditorSession _session;
+    private readonly DispatcherTimer _autoPan = new() { Interval = TimeSpan.FromMilliseconds(30) };
     private Point? _panFrom;
 
     public CanvasView(EditorSession session, ViewTransform view)
@@ -32,6 +37,7 @@ internal sealed class CanvasView : FrameworkElement
         Focusable = false;
         ClipToBounds = true;
         _session.Invalidated += InvalidateVisual;
+        _autoPan.Tick += (_, _) => AutoPanTick();
         View.Changed += () =>
         {
             RenderOptions.SetBitmapScalingMode(this, View.Zoom >= 1 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
@@ -47,6 +53,9 @@ internal sealed class CanvasView : FrameworkElement
     public bool SpacePan { get; set; }
 
     public Brush Pasteboard { get; set; } = Brushes.LightGray;
+
+    /// <summary>Whether to auto-pan toward a direction while dragging near the edge (false while the window can still grow).</summary>
+    public Func<Vector, bool>? CanAutoPan { get; set; }
 
     /// <summary>Canvas area as currently drawn (with previews), in scene pixels.</summary>
     public PixelRect CurrentCanvas => _session.Scene.CanvasBoundsFor(_session.VisibleShapes);
@@ -121,7 +130,11 @@ internal sealed class CanvasView : FrameworkElement
             return;
         var p = View.ToScene(pos);
         if (Tool.IsBusy)
+        {
             Tool.PointerMove(p, Keyboard.Modifiers);
+            if (!_autoPan.IsEnabled && EdgeDirection(pos) != default)
+                _autoPan.Start();
+        }
         else
             Cursor = SpacePan ? Cursors.Hand : Tool.CursorAt(p);
     }
@@ -148,6 +161,43 @@ internal sealed class CanvasView : FrameworkElement
         _panFrom = null;
         if (Tool is { IsBusy: true } tool)
             tool.Cancel();
+    }
+
+    /// <summary>
+    /// While a tool drags near (or past) the view edge and the window cannot grow that way, scroll the canvas
+    /// so the shape can keep growing; the tool sees the pointer move in scene space.
+    /// </summary>
+    private void AutoPanTick()
+    {
+        var pos = Mouse.GetPosition(this);
+        var direction = EdgeDirection(pos);
+        if (Tool is not { IsBusy: true } tool || direction == default)
+        {
+            _autoPan.Stop();
+            return;
+        }
+        // Per axis: pan only where the window has already reached the screen edge.
+        var step = new Vector(
+            direction.X != 0 && CanAutoPan?.Invoke(new Vector(direction.X, 0)) != false ? direction.X : 0,
+            direction.Y != 0 && CanAutoPan?.Invoke(new Vector(0, direction.Y)) != false ? direction.Y : 0);
+        if (step == default)
+            return;
+        View.Pan(-step);
+        tool.PointerMove(View.ToScene(pos), Keyboard.Modifiers);
+    }
+
+    /// <summary>Pan step toward the edge the pointer is at, growing with the distance into or past the edge zone.</summary>
+    private Vector EdgeDirection(Point pos)
+    {
+        static double Step(double v, double size)
+        {
+            if (v < AutoPanZoneDip)
+                return -Math.Min(AutoPanMaxStepDip, (AutoPanZoneDip - v) / 2 + 2);
+            if (v > size - AutoPanZoneDip)
+                return Math.Min(AutoPanMaxStepDip, (v - (size - AutoPanZoneDip)) / 2 + 2);
+            return 0;
+        }
+        return new Vector(Step(pos.X, ActualWidth), Step(pos.Y, ActualHeight));
     }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)

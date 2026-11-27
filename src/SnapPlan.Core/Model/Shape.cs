@@ -18,6 +18,15 @@ public abstract record Shape(Guid Id, ShapeStyle Style)
     /// <summary>What to draw, in scene coordinates (lines and fills; the halo follows them).</summary>
     public abstract IReadOnlyList<ShapePart> Parts { get; }
 
+    /// <summary>
+    /// The area to fill when the style has a fill (closed shapes, SPEC §3.4, §3.6), as a polygon; null when the shape
+    /// cannot be filled.
+    /// </summary>
+    public virtual IReadOnlyList<PointD>? FillRegion => null;
+
+    /// <summary>True when the shape has a fill, so its inside is clickable too.</summary>
+    public bool IsFilled => Style.Fill != FillKind.None && FillRegion is { Count: >= 3 };
+
     /// <summary>Edit handles, in a fixed per-shape order understood by <see cref="MoveHandle"/>.</summary>
     public abstract IReadOnlyList<PointD> Handles { get; }
 

@@ -39,7 +39,7 @@ public class EditorPreferencesTests
     [Fact]
     public void Style_is_stored_in_dip_and_applied_in_pixels()
     {
-        var p = EditorPreferences.Default.WithStyle(new ShapeStyle(Color32.FromHex("#16A34A"), 4.5, true, Halo: false, ShapeStyle.HaloBlack), dpiScale: 1.5);
+        var p = EditorPreferences.Default.WithStyle(new ShapeStyle(Color32.FromHex("#16A34A"), 4.5, true, Halo: false, ShapeStyle.HaloBlack, FontSize: 21), dpiScale: 1.5);
         Assert.Equal(3, p.WidthDip);
         Assert.Equal(new ShapeStyle(Color32.FromHex("#16A34A"), 3, true, Halo: false, ShapeStyle.HaloBlack), p.StyleFor(1.0));
     }

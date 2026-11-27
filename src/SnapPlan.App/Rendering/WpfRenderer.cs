@@ -51,6 +51,20 @@ internal sealed class WpfRenderer(DrawingContext dc, BitmapSource baseImage) : I
         return gray;
     });
 
+    /// <summary>Text, with its halo built here from the glyph outlines (the agreed exception, CLAUDE.md).</summary>
+    public void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth)
+    {
+        var formatted = WpfTextMeasurer.Format(text, fontFamily, fontSize, Brush(color));
+        var at = new Point(origin.X, origin.Y);
+        if (haloColor is { } halo && haloWidth > 0)
+        {
+            var pen = new System.Windows.Media.Pen(Brush(halo), 2 * haloWidth) { LineJoin = PenLineJoin.Round };
+            pen.Freeze();
+            dc.DrawGeometry(null, pen, formatted.BuildGeometry(at));
+        }
+        dc.DrawText(formatted, at);
+    }
+
     public void PushClip(RectD rect) => dc.PushClip(new RectangleGeometry(ToRect(rect)));
 
     public void PopClip() => dc.Pop();

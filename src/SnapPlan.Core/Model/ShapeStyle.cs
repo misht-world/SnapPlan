@@ -8,10 +8,25 @@ public enum ArrowHead
     None,
 }
 
+/// <summary>What sits at the anchor of a leader (SPEC §3.2).</summary>
+public enum LeaderEnd
+{
+    Dot,
+    Arrow,
+}
+
+/// <summary>Fill of closed shapes (SPEC §3.4): none, semi-transparent solid, or ANSI31 hatch.</summary>
+public enum FillKind
+{
+    None,
+    Solid,
+    Hatch,
+}
+
 /// <summary>
-/// Style of a shape. <see cref="Width"/> is in physical pixels of the captured image.
-/// The halo (SPEC §4) is part of the style like the colour: on/off and white/black per shape.
-/// <see cref="Head"/> and <see cref="BothEnds"/> only matter for arrows.
+/// Style of a shape. Sizes (<see cref="Width"/>, <see cref="FontSize"/>) are physical pixels of the captured image.
+/// The halo (SPEC §4) is part of the style like the colour. Options a shape does not use are simply ignored:
+/// arrowheads matter for arrows, the leader end for leaders, fonts and plate for text, fill for closed shapes.
 /// </summary>
 public sealed record ShapeStyle(
     Color32 Color,
@@ -20,7 +35,13 @@ public sealed record ShapeStyle(
     bool Halo,
     Color32 HaloColor,
     ArrowHead Head = ArrowHead.Filled,
-    bool BothEnds = false)
+    bool BothEnds = false,
+    string FontFamily = ShapeStyle.DefaultFont,
+    double FontSize = ShapeStyle.DefaultFontSizeDip,
+    bool Plate = true,
+    LeaderEnd LeaderEnd = LeaderEnd.Dot,
+    FillKind Fill = FillKind.None,
+    double FillOpacity = ShapeStyle.DefaultFillOpacity)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");
@@ -28,14 +49,22 @@ public sealed record ShapeStyle(
     public static readonly Color32 HaloWhite = Color32.FromHex("#FFFFFF");
     public static readonly Color32 HaloBlack = Color32.FromHex("#000000");
 
+    /// <summary>Text plate colour (SPEC §3.2: "с цветом фона, по умолчанию белый").</summary>
+    public static readonly Color32 PlateColor = Color32.FromHex("#FFFFFF");
+
     /// <summary>Default line width in DIP (SPEC §4).</summary>
     public const double DefaultWidthDip = 2;
 
     /// <summary>Halo width on each side of the stroke, in DIP (SPEC §4: w = 2 px, constant).</summary>
     public const double HaloWidthDip = 2;
 
+    public const string DefaultFont = "Segoe UI";
+    public const double DefaultFontSizeDip = 14;
+    public const double DefaultFillOpacity = 0.25;
+
     /// <summary>The default style for a capture made on a monitor with the given DPI scale: red, 2 px, solid, white halo.</summary>
-    public static ShapeStyle Default(double dpiScale) => new(DefaultColor, DefaultWidthDip * dpiScale, Dashed: false, Halo: true, HaloWhite);
+    public static ShapeStyle Default(double dpiScale) =>
+        new(DefaultColor, DefaultWidthDip * dpiScale, Dashed: false, Halo: true, HaloWhite, FontSize: DefaultFontSizeDip * dpiScale);
 
     /// <summary>Dash pattern in pixels (dash, gap), proportional to the width (SPEC §4); null when solid.</summary>
     public IReadOnlyList<double>? DashPattern => Dashed ? [4 * Width, 3 * Width] : null;

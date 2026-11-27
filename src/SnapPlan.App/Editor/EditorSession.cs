@@ -2,8 +2,19 @@ using System.Windows.Media.Imaging;
 using SnapPlan.Core.Commands;
 using SnapPlan.Core.Geometry;
 using SnapPlan.Core.Model;
+using SnapPlan.Core.Rendering;
 
 namespace SnapPlan.App.Editor;
+
+/// <summary>Opens the in-place text editor (implemented by the editor window's text controller).</summary>
+internal interface ITextEditing
+{
+    void BeginText(PointD position);
+
+    void BeginLeader(PointD anchor, PointD at);
+
+    void Edit(Shape shape);
+}
 
 /// <summary>
 /// State of one editor: the scene and its history, the screenshot, the selection, the style for new
@@ -33,6 +44,14 @@ internal sealed class EditorSession
     public UndoStack History { get; }
 
     public ShapeStyle CurrentStyle { get; set; }
+
+    public ITextMeasurer Measurer { get; init; } = Rendering.WpfTextMeasurer.Instance;
+
+    /// <summary>Set by the window: in-place text editing for the text and leader tools.</summary>
+    public ITextEditing? TextEditing { get; set; }
+
+    /// <summary>Shapes not drawn right now (the one whose text is being edited).</summary>
+    public HashSet<Guid> Hidden { get; } = [];
 
     public IReadOnlyCollection<Guid> Selection => _selection;
 
@@ -67,11 +86,22 @@ internal sealed class EditorSession
         get
         {
             foreach (var s in Scene.Shapes)
-                yield return Preview.TryGetValue(s.Id, out var p) ? p : s;
+            {
+                if (!Hidden.Contains(s.Id))
+                    yield return Preview.TryGetValue(s.Id, out var p) ? p : s;
+            }
             if (Draft is not null)
                 yield return Draft;
         }
     }
+
+    /// <summary>Re-measures text after its text or text style changed; other shapes unchanged.</summary>
+    public Shape Relayout(Shape shape) => shape switch
+    {
+        TextShape t => t.Relayout(Measurer),
+        LeaderShape l => l.Relayout(Measurer),
+        _ => shape,
+    };
 
     public IReadOnlyList<Shape> SelectedShapes => Scene.Shapes.Where(s => _selection.Contains(s.Id)).ToList();
 

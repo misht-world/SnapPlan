@@ -8,8 +8,21 @@ using SnapPlan.Core.Settings;
 
 namespace SnapPlan.App.Editor;
 
+/// <summary>Which style options apply to the shapes the panel is showing.</summary>
+[Flags]
+internal enum StyleKinds
+{
+    None = 0,
+    Lines = 1,
+    Arrow = 2,
+    Leader = 4,
+    Fill = 8,
+    Text = 16,
+}
+
 /// <summary>
-/// The pop-up style panel (SPEC §4в): 8 colours, line width, dashed, halo on/off and colour, delete.
+/// The pop-up style panel (SPEC §4в): colour; line width and dashes; arrowheads; leader end; fill; font, size and
+/// plate; halo on/off and colour; delete. Only the groups that apply to the current shapes are shown.
 /// It only reports choices; <see cref="EditorWindow"/> turns them into commands.
 /// </summary>
 internal sealed class StylePanel
@@ -29,14 +42,21 @@ internal sealed class StylePanel
 
     private readonly Dictionary<Color32, ToggleButton> _colors = [];
     private readonly Dictionary<double, ToggleButton> _widths = [];
-    private readonly ToggleButton _halo;
-    private readonly ToggleButton _haloWhite;
-    private readonly ToggleButton _haloBlack;
     private readonly ToggleButton _dashed;
     private readonly Dictionary<ArrowHead, ToggleButton> _heads = [];
     private readonly ToggleButton _bothEnds;
-    private readonly FrameworkElement[] _arrowControls;
+    private readonly Dictionary<LeaderEnd, ToggleButton> _leaderEnds = [];
+    private readonly Dictionary<FillKind, ToggleButton> _fills = [];
+    private readonly Slider _fillOpacity;
+    private readonly ComboBox _font;
+    private readonly ComboBox _fontSize;
+    private readonly ToggleButton _plate;
+    private readonly ToggleButton _halo;
+    private readonly ToggleButton _haloWhite;
+    private readonly ToggleButton _haloBlack;
     private readonly Button _delete;
+    private readonly Dictionary<StyleKinds, List<FrameworkElement>> _groups = [];
+    private bool _updating;
 
     public StylePanel()
     {
@@ -45,64 +65,37 @@ internal sealed class StylePanel
 
         foreach (var (name, color) in Palette)
         {
-            var swatch = new ToggleButton
+            var swatch = Toggle(name, 26, new Border
             {
-                Focusable = false,
-                ToolTip = name,
-                Width = 26,
-                Height = 30,
-                Padding = new Thickness(2),
-                Margin = new Thickness(0),
-                Content = new Border
-                {
-                    Width = 16,
-                    Height = 16,
-                    CornerRadius = new CornerRadius(8),
-                    Background = new SolidColorBrush(WpfRenderer.ToColor(color)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)),
-                    BorderThickness = new Thickness(1),
-                },
-            };
+                Width = 16,
+                Height = 16,
+                CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(WpfRenderer.ToColor(color)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)),
+                BorderThickness = new Thickness(1),
+            });
             swatch.Click += (_, _) => ColorPicked?.Invoke(color);
             _colors[color] = swatch;
             row.Children.Add(swatch);
         }
 
-        row.Children.Add(Chrome.Separator(20));
+        // Lines: width and dashes.
+        Group(row, StyleKinds.Lines, Chrome.Separator(20));
         foreach (double width in EditorPreferences.Widths)
         {
-            var button = new ToggleButton
-            {
-                Focusable = false,
-                ToolTip = Strings.LineWidth(width),
-                Width = 28,
-                Height = 30,
-                Padding = new Thickness(0),
-                Margin = new Thickness(0),
-                Content = new Border { Width = 16, Height = width, CornerRadius = new CornerRadius(1) },
-            };
-            ((Border)button.Content).SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding(nameof(Control.Foreground)) { Source = button });
+            var bar = new Border { Width = 16, Height = width, CornerRadius = new CornerRadius(1) };
+            var button = Toggle(Strings.LineWidth(width), 28, bar);
+            bar.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding(nameof(Control.Foreground)) { Source = button });
             button.Click += (_, _) => WidthPicked?.Invoke(width);
             _widths[width] = button;
-            row.Children.Add(button);
+            Group(row, StyleKinds.Lines, button);
         }
-
-        _dashed = new ToggleButton
-        {
-            Focusable = false,
-            ToolTip = Strings.Dashed,
-            Width = 32,
-            Height = 30,
-            Padding = new Thickness(0),
-            Margin = new Thickness(2, 0, 0, 0),
-            Content = Chrome.IconPath("M3 12h4M10 12h4M17 12h4", null, 20),
-        };
+        _dashed = IconToggle(Icons.Dashed, Strings.Dashed);
         _dashed.Click += (_, _) => DashedToggled?.Invoke(_dashed.IsChecked == true);
-        row.Children.Add(_dashed);
+        Group(row, StyleKinds.Lines, _dashed);
 
-        // Arrowheads (only shown for arrows).
-        var arrowSeparator = Chrome.Separator(20);
-        row.Children.Add(arrowSeparator);
+        // Arrowheads.
+        Group(row, StyleKinds.Arrow, Chrome.Separator(20));
         foreach (var (head, icon, tip) in new[]
         {
             (ArrowHead.Filled, Icons.HeadFilled, Strings.HeadFilled),
@@ -110,23 +103,58 @@ internal sealed class StylePanel
             (ArrowHead.None, Icons.HeadNone, Strings.HeadNone),
         })
         {
-            var button = Chrome.IconToggle(icon, tip, 30);
-            button.Height = 30;
-            button.Margin = new Thickness(0);
+            var button = IconToggle(icon, tip);
             button.Click += (_, _) => HeadPicked?.Invoke(head);
             _heads[head] = button;
-            row.Children.Add(button);
+            Group(row, StyleKinds.Arrow, button);
         }
-        _bothEnds = Chrome.IconToggle(Icons.BothEnds, Strings.BothEnds, 30);
-        _bothEnds.Height = 30;
-        _bothEnds.Margin = new Thickness(2, 0, 0, 0);
+        _bothEnds = IconToggle(Icons.BothEnds, Strings.BothEnds);
         _bothEnds.Click += (_, _) => BothEndsToggled?.Invoke(_bothEnds.IsChecked == true);
-        row.Children.Add(_bothEnds);
-        _arrowControls = [arrowSeparator, .. _heads.Values, _bothEnds];
+        Group(row, StyleKinds.Arrow, _bothEnds);
 
+        // Leader end.
+        Group(row, StyleKinds.Leader, Chrome.Separator(20));
+        foreach (var (end, icon, tip) in new[] { (LeaderEnd.Dot, Icons.LeaderDot, Strings.LeaderDot), (LeaderEnd.Arrow, Icons.LeaderArrow, Strings.LeaderArrow) })
+        {
+            var button = IconToggle(icon, tip);
+            button.Click += (_, _) => LeaderEndPicked?.Invoke(end);
+            _leaderEnds[end] = button;
+            Group(row, StyleKinds.Leader, button);
+        }
+
+        // Fill.
+        Group(row, StyleKinds.Fill, Chrome.Separator(20));
+        foreach (var (fill, icon, tip) in new[]
+        {
+            (FillKind.None, Icons.FillNone, Strings.FillNone),
+            (FillKind.Solid, Icons.FillSolid, Strings.FillSolid),
+            (FillKind.Hatch, Icons.FillHatch, Strings.FillHatch),
+        })
+        {
+            var button = IconToggle(icon, tip);
+            button.Click += (_, _) => FillPicked?.Invoke(fill);
+            _fills[fill] = button;
+            Group(row, StyleKinds.Fill, button);
+        }
+        _fillOpacity = new Slider { Minimum = 0, Maximum = 100, Width = 72, IsSnapToTickEnabled = true, TickFrequency = 5, Focusable = false, VerticalAlignment = VerticalAlignment.Center, ToolTip = Strings.FillOpacity, Margin = new Thickness(4, 0, 4, 0) };
+        _fillOpacity.ValueChanged += (_, e) => { if (!_updating) FillOpacityChanged?.Invoke(e.NewValue / 100); };
+        Group(row, StyleKinds.Fill, _fillOpacity);
+
+        // Text: font, size, plate.
+        Group(row, StyleKinds.Text, Chrome.Separator(20));
+        _font = new ComboBox { Width = 140, Height = 30, Focusable = false, ToolTip = Strings.Font, VerticalAlignment = VerticalAlignment.Center, ItemsSource = FontList() };
+        _font.SelectionChanged += (_, _) => { if (!_updating && _font.SelectedItem is string f) FontPicked?.Invoke(f); };
+        Group(row, StyleKinds.Text, _font);
+        _fontSize = new ComboBox { Width = 64, Height = 30, Focusable = false, ToolTip = Strings.FontSize, Margin = new Thickness(2, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center, ItemsSource = EditorPreferences.FontSizes };
+        _fontSize.SelectionChanged += (_, _) => { if (!_updating && _fontSize.SelectedItem is double size) FontSizePicked?.Invoke(size); };
+        Group(row, StyleKinds.Text, _fontSize);
+        _plate = IconToggle(Icons.Plate, Strings.Plate);
+        _plate.Click += (_, _) => PlateToggled?.Invoke(_plate.IsChecked == true);
+        Group(row, StyleKinds.Text, _plate);
+
+        // Halo (every shape).
         row.Children.Add(Chrome.Separator(20));
-        _halo = Chrome.IconToggle(Icons.Halo, Strings.HaloToggle, 34);
-        _halo.Height = 30;
+        _halo = IconToggle(Icons.Halo, Strings.HaloToggle);
         _halo.Click += (_, _) => HaloToggled?.Invoke(_halo.IsChecked == true);
         row.Children.Add(_halo);
         _haloWhite = HaloSwatch(ShapeStyle.HaloWhite, Strings.HaloWhite);
@@ -153,63 +181,113 @@ internal sealed class StylePanel
     public event Action<double>? WidthPicked;
 
     public event Action<bool>? DashedToggled;
-
     public event Action<ArrowHead>? HeadPicked;
-
     public event Action<bool>? BothEndsToggled;
+    public event Action<LeaderEnd>? LeaderEndPicked;
+    public event Action<FillKind>? FillPicked;
 
+    /// <summary>0–1.</summary>
+    public event Action<double>? FillOpacityChanged;
+
+    public event Action<string>? FontPicked;
+
+    /// <summary>Font size in DIP.</summary>
+    public event Action<double>? FontSizePicked;
+
+    public event Action<bool>? PlateToggled;
     public event Action<bool>? HaloToggled;
-
     public event Action<Color32>? HaloColorPicked;
-
     public event Action? DeleteClicked;
 
-    /// <summary>Shows <paramref name="style"/> (width in pixels of a scene with <paramref name="dpiScale"/>).</summary>
-    /// <param name="forArrow">Show the arrowhead options.</param>
-    public void Show(ShapeStyle style, double dpiScale, bool forSelection, bool forArrow)
+    /// <summary>Shows <paramref name="style"/> (sizes in pixels of a scene with <paramref name="dpiScale"/>) with the groups for <paramref name="kinds"/>.</summary>
+    public void Show(ShapeStyle style, double dpiScale, StyleKinds kinds, bool forSelection)
     {
-        foreach (var control in _arrowControls)
-            control.Visibility = forArrow ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var (head, button) in _heads)
-            button.IsChecked = head == style.Head;
-        _bothEnds.IsChecked = style.BothEnds;
-        _bothEnds.IsEnabled = style.Head != ArrowHead.None;
+        _updating = true;
+        foreach (var (kind, controls) in _groups)
+        {
+            foreach (var control in controls)
+                control.Visibility = kinds.HasFlag(kind) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         foreach (var (color, button) in _colors)
             button.IsChecked = color == style.Color;
         double widthDip = style.Width / dpiScale;
         foreach (var (width, button) in _widths)
             button.IsChecked = Math.Abs(width - widthDip) < 0.01;
         _dashed.IsChecked = style.Dashed;
+        foreach (var (head, button) in _heads)
+            button.IsChecked = head == style.Head;
+        _bothEnds.IsChecked = style.BothEnds;
+        _bothEnds.IsEnabled = style.Head != ArrowHead.None;
+        foreach (var (end, button) in _leaderEnds)
+            button.IsChecked = end == style.LeaderEnd;
+        foreach (var (fill, button) in _fills)
+            button.IsChecked = fill == style.Fill;
+        _fillOpacity.Value = Math.Round(style.FillOpacity * 100);
+        _fillOpacity.Visibility = kinds.HasFlag(StyleKinds.Fill) && style.Fill == FillKind.Solid ? Visibility.Visible : Visibility.Collapsed;
+        _font.SelectedItem = (_font.ItemsSource as IList<string>)?.FirstOrDefault(f => string.Equals(f, style.FontFamily, StringComparison.OrdinalIgnoreCase));
+        double sizeDip = Math.Round(style.FontSize / dpiScale);
+        _fontSize.SelectedItem = EditorPreferences.FontSizes.Cast<double?>().FirstOrDefault(s => Math.Abs(s!.Value - sizeDip) < 0.5);
+        _plate.IsChecked = style.Plate;
         _halo.IsChecked = style.Halo;
         _haloWhite.IsChecked = style.HaloColor == ShapeStyle.HaloWhite;
         _haloBlack.IsChecked = style.HaloColor == ShapeStyle.HaloBlack;
         _haloWhite.IsEnabled = _haloBlack.IsEnabled = style.Halo;
         _delete.Visibility = forSelection ? Visibility.Visible : Visibility.Collapsed;
         View.Visibility = Visibility.Visible;
+        _updating = false;
     }
 
     public void Hide() => View.Visibility = Visibility.Collapsed;
 
+    /// <summary>The quick picks of SPEC §4 first (when installed), then every system font.</summary>
+    private static List<string> FontList()
+    {
+        var installed = Fonts.SystemFontFamilies.Select(f => f.Source).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var quick = new[] { ShapeStyle.DefaultFont, "Arial", "ISOCPEUR", "GOST type A" }
+            .Where(q => installed.Contains(q, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        return [.. quick, .. installed.Where(n => !quick.Contains(n, StringComparer.OrdinalIgnoreCase))];
+    }
+
+    private void Group(WrapPanel row, StyleKinds kind, FrameworkElement control)
+    {
+        if (!_groups.TryGetValue(kind, out var list))
+            _groups[kind] = list = [];
+        list.Add(control);
+        row.Children.Add(control);
+    }
+
+    private static ToggleButton Toggle(string tip, double width, object content) => new()
+    {
+        Focusable = false,
+        ToolTip = tip,
+        Width = width,
+        Height = 30,
+        Padding = new Thickness(2),
+        Margin = new Thickness(0),
+        Content = content,
+    };
+
+    private static ToggleButton IconToggle(string icon, string tip)
+    {
+        var button = Chrome.IconToggle(icon, tip, 30);
+        button.Height = 30;
+        button.Margin = new Thickness(0);
+        return button;
+    }
+
     private ToggleButton HaloSwatch(Color32 color, string tip)
     {
-        var button = new ToggleButton
+        var button = Toggle(tip, 24, new Border
         {
-            Focusable = false,
-            ToolTip = tip,
-            Width = 24,
-            Height = 30,
-            Padding = new Thickness(2),
-            Margin = new Thickness(0),
-            Content = new Border
-            {
-                Width = 12,
-                Height = 12,
-                CornerRadius = new CornerRadius(6),
-                Background = new SolidColorBrush(WpfRenderer.ToColor(color)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(140, 128, 128, 128)),
-                BorderThickness = new Thickness(1),
-            },
-        };
+            Width = 12,
+            Height = 12,
+            CornerRadius = new CornerRadius(6),
+            Background = new SolidColorBrush(WpfRenderer.ToColor(color)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(140, 128, 128, 128)),
+            BorderThickness = new Thickness(1),
+        });
         button.Click += (_, _) => HaloColorPicked?.Invoke(color);
         return button;
     }

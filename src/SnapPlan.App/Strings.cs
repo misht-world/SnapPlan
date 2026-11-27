@@ -68,6 +68,15 @@ internal static class Strings
     public const string HeadOpen = "Open arrowhead";
     public const string HeadNone = "No arrowhead";
     public const string BothEnds = "Arrowheads at both ends";
+    public const string LeaderDot = "Dot at the anchor";
+    public const string LeaderArrow = "Arrow at the anchor";
+    public const string FillNone = "No fill";
+    public const string FillSolid = "Semi-transparent fill";
+    public const string FillHatch = "ANSI31 hatch";
+    public const string FillOpacity = "Fill opacity";
+    public const string Font = "Font";
+    public const string FontSize = "Font size";
+    public const string Plate = "White plate under the text";
     public const string Delete = "Delete (Del)";
 
     public static string LineWidth(double dip) => $"{dip:0.#} px line";

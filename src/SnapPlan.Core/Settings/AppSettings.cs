@@ -38,6 +38,21 @@ public sealed record AppSettings
 
     public bool ArrowBothEnds { get; init; }
 
+    public string FontFamily { get; init; } = ShapeStyle.DefaultFont;
+
+    public double FontSize { get; init; } = ShapeStyle.DefaultFontSizeDip;
+
+    /// <summary>White plate under text and leader labels.</summary>
+    public bool TextPlate { get; init; } = true;
+
+    /// <summary>Leader end name (<see cref="Model.LeaderEnd"/>).</summary>
+    public string LeaderEnd { get; init; } = nameof(Model.LeaderEnd.Dot);
+
+    /// <summary>Fill kind name (<see cref="Model.FillKind"/>).</summary>
+    public string Fill { get; init; } = nameof(FillKind.None);
+
+    public double FillOpacity { get; init; } = ShapeStyle.DefaultFillOpacity;
+
     public bool FadeGrayscale { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -59,7 +74,13 @@ public sealed record AppSettings
             Math.Clamp(double.IsFinite(FadeIntensity) ? FadeIntensity : d.FadeIntensity, 0, FadeSettings.MaxIntensity),
             FadeGrayscale,
             Enum.TryParse<Model.ArrowHead>(ArrowHead, ignoreCase: true, out var head) && Enum.IsDefined(head) ? head : d.Head,
-            ArrowBothEnds);
+            ArrowBothEnds,
+            string.IsNullOrWhiteSpace(FontFamily) ? d.FontFamily : FontFamily.Trim(),
+            double.IsFinite(FontSize) && FontSize is >= 6 and <= 200 ? FontSize : d.FontSizeDip,
+            TextPlate,
+            Enum.TryParse<Model.LeaderEnd>(LeaderEnd, ignoreCase: true, out var end) && Enum.IsDefined(end) ? end : d.LeaderEnd,
+            Enum.TryParse<FillKind>(Fill, ignoreCase: true, out var fill) && Enum.IsDefined(fill) ? fill : d.Fill,
+            double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : d.FillOpacity);
     }
 
     public AppSettings WithPreferences(EditorPreferences p) => this with
@@ -74,6 +95,12 @@ public sealed record AppSettings
         FadeGrayscale = p.FadeGrayscale,
         ArrowHead = p.Head.ToString(),
         ArrowBothEnds = p.BothEnds,
+        FontFamily = p.FontFamily,
+        FontSize = p.FontSizeDip,
+        TextPlate = p.Plate,
+        LeaderEnd = p.LeaderEnd.ToString(),
+        Fill = p.Fill.ToString(),
+        FillOpacity = Math.Round(p.FillOpacity, 2),
     };
 
     private static Color32 ParseColor(string? text, Color32 fallback)

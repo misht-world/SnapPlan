@@ -54,6 +54,14 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
             return;
         }
 
+        // Double click on a text or leader edits its text.
+        if (clickCount == 2 && session.HitTest(p, Tolerance) is { } textual && textual is TextShape or LeaderShape)
+        {
+            _mode = Mode.Idle;
+            session.TextEditing?.Edit(textual);
+            return;
+        }
+
         _start = _current = p;
         _moved = false;
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
@@ -135,6 +143,8 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
         _mode = Mode.Idle;
         session.Invalidate();
     }
+
+    public bool Commit() => false;
 
     public bool Cancel()
     {

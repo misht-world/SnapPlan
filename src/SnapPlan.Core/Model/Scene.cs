@@ -36,6 +36,9 @@ public sealed class Scene(
     /// <summary>Halo width on each side of a stroke, in pixels of this scene.</summary>
     public double HaloWidth => ShapeStyle.HaloWidthDip * DpiScale;
 
+    /// <summary>ANSI31 hatch spacing in pixels of this scene (SPEC §3.4: 8 px on screen, constant).</summary>
+    public double HatchStep => 8 * DpiScale;
+
     /// <summary>Whether <paramref name="shape"/> gets a halo (a per-shape style choice).</summary>
     public static bool HasHalo(Shape shape) => shape.Style.Halo;
 

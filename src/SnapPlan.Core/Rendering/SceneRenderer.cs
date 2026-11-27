@@ -30,13 +30,22 @@ public static class SceneRenderer
         var style = shape.Style;
         var parts = shape.Parts;
 
+        // Fill of closed shapes first (SPEC §3.4): semi-transparent solid or ANSI31 hatch; no halo on fills.
+        if (shape.IsFilled)
+            DrawFill(scene, renderer, shape.FillRegion!, style);
+
         // Halo right under its own shape (SPEC §4), so overlapping marks stay separated. Always solid,
         // and around filled parts too (the arrowhead is outlined, its inside is covered by the fill).
-        if (Scene.HasHalo(shape))
+        // Text halo is drawn by the renderer from the glyphs (see TextPart).
+        bool halo = Scene.HasHalo(shape);
+        if (halo)
         {
-            var halo = HaloPenFor(style, scene);
+            var haloPen = HaloPenFor(style, scene);
             foreach (var part in parts)
-                renderer.StrokePath(part.Path, halo);
+            {
+                if (part.TakesHalo && part is not TextPart)
+                    renderer.StrokePath(part.Path, haloPen);
+            }
         }
 
         var solid = new Pen(style.Color, style.Width);
@@ -45,14 +54,35 @@ public static class SceneRenderer
             switch (part)
             {
                 case FillPart fill:
-                    renderer.FillPath(fill.Path, style.Color);
-                    renderer.StrokePath(fill.Path, solid);
+                    renderer.FillPath(fill.Path, fill.Color ?? style.Color);
+                    if (fill.Outlined)
+                        renderer.StrokePath(fill.Path, solid);
                     break;
                 case StrokePart stroke:
                     renderer.StrokePath(stroke.Path, stroke.CanDash ? PenFor(style) : solid);
                     break;
+                case TextPart text:
+                    renderer.DrawText(text.Text, text.Origin, text.FontFamily, text.FontSize, style.Color,
+                        halo ? style.HaloColor : null, scene.HaloWidth);
+                    break;
             }
         }
+    }
+
+    private static void DrawFill(Scene scene, IRenderer renderer, IReadOnlyList<PointD> region, ShapeStyle style)
+    {
+        if (style.Fill == FillKind.Solid)
+        {
+            byte alpha = (byte)Math.Round(Math.Clamp(style.FillOpacity, 0, 1) * 255);
+            renderer.FillPath(PathGeometry.Polygon([.. region]), style.Color.WithAlpha(alpha));
+            return;
+        }
+
+        var lines = Hatch.Ansi31(region, scene.HatchStep);
+        if (lines.Count == 0)
+            return;
+        var figures = lines.Select(l => new PathFigure(l.From, [new LineSegment(l.To)], Closed: false)).ToList();
+        renderer.StrokePath(new PathGeometry(figures), new Pen(style.Color, Math.Max(1, scene.DpiScale)));
     }
 
     public static Pen PenFor(ShapeStyle style) => new(style.Color, style.Width, style.DashPattern);

@@ -1,0 +1,66 @@
+using SnapPlan.Core.Geometry;
+using SnapPlan.Core.Rendering;
+
+namespace SnapPlan.Core.Model;
+
+/// <summary>
+/// A text label (SPEC §3.5): multi-line text with its top-left at <see cref="Position"/>, optionally on a white
+/// plate. <see cref="Size"/> is the measured text block (by the App's <see cref="ITextMeasurer"/>), stored so Core
+/// can do bounds and hit testing without fonts. Moved by dragging; sized by the font size in the style.
+/// </summary>
+public sealed record TextShape(Guid Id, ShapeStyle Style, PointD Position, string Text, SizeD Size) : Shape(Id, Style)
+{
+    public static TextShape Create(ShapeStyle style, PointD position, string text, ITextMeasurer measurer) =>
+        new TextShape(Guid.NewGuid(), style, position, text, default).Relayout(measurer);
+
+    /// <summary>Gap between the text and the plate edge.</summary>
+    public double Padding => TextFrame.Padding(Style);
+
+    public RectD Frame => TextFrame.Frame(Position, Size, Style);
+
+    public override RectD Bounds => Frame;
+
+    public override RectD VisualBounds => Frame;
+
+    public override IReadOnlyList<ShapePart> Parts => TextFrame.Parts(Position, Text, Size, Style);
+
+    public override IReadOnlyList<PointD> Handles => [];
+
+    public override bool HitTest(PointD p, double tolerance) => Frame.Inflate(tolerance).Contains(p);
+
+    public override Shape Translate(double dx, double dy) => this with { Position = new PointD(Position.X + dx, Position.Y + dy) };
+
+    public override Shape MoveHandle(int index, PointD to, bool constrain) => this;
+
+    /// <summary>Re-measures after the text, font or size changed.</summary>
+    public TextShape Relayout(ITextMeasurer measurer) => this with { Size = TextFrame.Measure(Text, Style, measurer) };
+}
+
+/// <summary>The text block shared by text labels and leaders: padding, frame (plate) and parts.</summary>
+public static class TextFrame
+{
+    /// <summary>Plate padding relative to the font size.</summary>
+    public const double PaddingRatio = 0.3;
+
+    public static double Padding(ShapeStyle style) => style.FontSize * PaddingRatio;
+
+    public static RectD Frame(PointD position, SizeD size, ShapeStyle style) =>
+        new RectD(position.X, position.Y, size.Width, size.Height).Inflate(Padding(style));
+
+    /// <summary>Measured size of <paramref name="text"/>; an empty text still has one line's height.</summary>
+    public static SizeD Measure(string text, ShapeStyle style, ITextMeasurer measurer)
+    {
+        var size = measurer.Measure(text.Length == 0 ? " " : text, style.FontFamily, style.FontSize);
+        return text.Length == 0 ? size with { Width = 0 } : size;
+    }
+
+    public static IReadOnlyList<ShapePart> Parts(PointD position, string text, SizeD size, ShapeStyle style)
+    {
+        var parts = new List<ShapePart>(2);
+        if (style.Plate)
+            parts.Add(new FillPart(PathGeometry.Rectangle(Frame(position, size, style)), ShapeStyle.PlateColor, Outlined: false) { TakesHalo = false });
+        if (text.Length > 0)
+            parts.Add(new TextPart(text, position, style.FontFamily, style.FontSize));
+        return parts;
+    }
+}

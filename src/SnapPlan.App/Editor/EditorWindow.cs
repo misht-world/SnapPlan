@@ -40,7 +40,8 @@ internal sealed class EditorWindow : Window
     private readonly Canvas _overlay = new();
     private readonly Dictionary<Key, ITool> _tools;
     private readonly ITool _selectTool;
-    private readonly ITool _arrowTool;
+    private readonly Dictionary<ITool, StyleKinds> _toolKinds;
+    private readonly TextEditController _text;
     private readonly Dictionary<CanvasBackground, ToggleButton> _backgroundButtons = [];
     private readonly Rectangle _flash = new() { Fill = Brushes.White, Opacity = 0, IsHitTestVisible = false };
     private readonly TextBlock _zoomLabel = new() { MinWidth = 44, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -64,22 +65,39 @@ internal sealed class EditorWindow : Window
         _canvas = new CanvasView(_session, _view) { Pasteboard = new SolidColorBrush(SystemTheme.IsDark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4)) };
 
         var select = new SelectTool(_session, _view);
-        var rectangle = new RectangleTool(_session, _view);
-        var arrow = new ArrowTool(_session, _view);
+        var rectangle = new DragShapeTool(_session, _view, (st, a, b, sh) => RectangleShape.FromDrag(st, a, b, sh));
+        var ellipse = new DragShapeTool(_session, _view, (st, a, b, sh) => EllipseShape.FromDrag(st, a, b, sh));
+        var arrow = new DragShapeTool(_session, _view, (st, a, b, sh) => ArrowShape.FromDrag(st, a, b, sh));
+        var leader = new LeaderTool(_session, _view);
+        var text = new TextTool(_session);
+        var contour = new PolygonTool(_session, _view, (st, pts) => new PolygonShape(Guid.NewGuid(), st, pts));
+        var cloud = new PolygonTool(_session, _view, (st, pts) => new CloudShape(Guid.NewGuid(), st, pts, CloudShape.ArcLengthDip * dpi));
         _selectTool = select;
-        _arrowTool = arrow;
-        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow };
+        _toolKinds = new()
+        {
+            [rectangle] = StyleKinds.Lines | StyleKinds.Fill,
+            [ellipse] = StyleKinds.Lines | StyleKinds.Fill,
+            [arrow] = StyleKinds.Lines | StyleKinds.Arrow,
+            [leader] = StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
+            [text] = StyleKinds.Text,
+            [contour] = StyleKinds.Lines | StyleKinds.Fill,
+            [cloud] = StyleKinds.Lines | StyleKinds.Fill,
+        };
+        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.C] = cloud };
+        _text = new TextEditController(_session, _view, _overlay);
+        _session.TextEditing = _text;
+        _text.Ended += UpdateStylePanel;
 
         _toolbar = new EditorToolbar(
         [
             new(Icons.Select, Strings.ToolSelect, select),
             new(Icons.Arrow, Strings.ToolArrow, arrow),
-            new(Icons.Leader, Strings.ToolLeader, null),
-            new(Icons.Cloud, Strings.ToolCloud, null),
-            new(Icons.Fill, Strings.ToolFill, null),
-            new(Icons.Text, Strings.ToolText, null),
+            new(Icons.Leader, Strings.ToolLeader, leader),
+            new(Icons.Cloud, Strings.ToolCloud, cloud),
+            new(Icons.Fill, Strings.ToolFill, contour),
+            new(Icons.Text, Strings.ToolText, text),
             new(Icons.Rectangle, Strings.ToolRectangle, rectangle),
-            new(Icons.Ellipse, Strings.ToolEllipse, null),
+            new(Icons.Ellipse, Strings.ToolEllipse, ellipse),
         ]);
         WireToolbar();
         WireStylePanel();
@@ -113,6 +131,8 @@ internal sealed class EditorWindow : Window
         // After drawing, go straight to editing the new shape; the next one starts from the toolbar or its key.
         _session.ShapeCreated += _ => SetTool(_selectTool, clearSelection: false);
         _canvas.CanAutoPan = CanAutoPan;
+        // A click on the canvas while typing finishes the text (and is not passed on).
+        _canvas.PreviewMouseDown += (_, e) => { if (_text.IsActive) { _text.Commit(); e.Handled = true; } };
         root.SizeChanged += (_, _) => UpdateStylePanel();
         SetTool(select);
         OnSceneChanged();
@@ -158,6 +178,8 @@ internal sealed class EditorWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        if (_text.IsActive)
+            return; // The text box handles its own keys (Ctrl+Enter / Esc finish).
         if (_copying)
         {
             e.Handled = true;
@@ -184,6 +206,9 @@ internal sealed class EditorWindow : Window
                     Close();
                 break;
             case Key.Enter:
+                if (_canvas.Tool?.Commit() != true)
+                    Copy();
+                break;
             case Key.C when ctrl:
                 Copy();
                 break;
@@ -318,10 +343,12 @@ internal sealed class EditorWindow : Window
     /// <summary>Applies a style change to the selection (one undo step) or, with nothing selected, to new shapes.</summary>
     private void ApplyStyle(Func<ShapeStyle, ShapeStyle> change)
     {
+        if (_text.IsActive)
+            _text.ApplyStyle(change);
         var selected = _session.SelectedShapes;
         if (selected.Count > 0)
         {
-            var after = selected.Select(s => s.WithStyle(change(s.Style))).ToList();
+            var after = selected.Select(s => _session.Relayout(s.WithStyle(change(s.Style)))).ToList();
             _session.Execute(new ReplaceShapesCommand(selected, after));
             // The latest choice also becomes the style for new shapes.
             _session.CurrentStyle = change(_session.CurrentStyle);
@@ -400,6 +427,12 @@ internal sealed class EditorWindow : Window
         _style.HaloColorPicked += color => ApplyStyle(s => s with { Halo = true, HaloColor = color });
         _style.HeadPicked += head => ApplyStyle(s => s with { Head = head });
         _style.BothEndsToggled += both => ApplyStyle(s => s with { BothEnds = both });
+        _style.LeaderEndPicked += end => ApplyStyle(s => s with { LeaderEnd = end });
+        _style.FillPicked += fill => ApplyStyle(s => s with { Fill = fill });
+        _style.FillOpacityChanged += opacity => ApplyStyle(s => s with { FillOpacity = opacity });
+        _style.FontPicked += font => ApplyStyle(s => s with { FontFamily = font });
+        _style.FontSizePicked += sizeDip => ApplyStyle(s => s with { FontSize = sizeDip * dpi });
+        _style.PlateToggled += plate => ApplyStyle(s => s with { Plate = plate });
         _style.DeleteClicked += DeleteSelection;
     }
 
@@ -426,17 +459,24 @@ internal sealed class EditorWindow : Window
             return;
         }
 
+        if (_text.Target is { } editing)
+        {
+            _style.Show(editing.Style, _session.Scene.DpiScale, KindsOf(editing), forSelection: false);
+            PlaceStylePanel(_view.ToView(_session.Scene.OuterBounds(editing)));
+            return;
+        }
+
         var selected = _session.SelectedShapes;
         if (selected.Count > 0)
         {
-            var shown = selected.FirstOrDefault(s => s is ArrowShape) ?? selected[0];
-            _style.Show(shown.Style, _session.Scene.DpiScale, forSelection: true, forArrow: selected.Any(s => s is ArrowShape));
+            var kinds = selected.Aggregate(StyleKinds.None, (k, s) => k | KindsOf(s));
+            _style.Show(selected[0].Style, _session.Scene.DpiScale, kinds, forSelection: true);
             var bounds = selected.Select(_session.Scene.OuterBounds).Aggregate((a, b) => a.Union(b));
             PlaceStylePanel(_view.ToView(bounds));
         }
         else if (_canvas.Tool != _selectTool)
         {
-            _style.Show(_session.CurrentStyle, _session.Scene.DpiScale, forSelection: false, forArrow: _canvas.Tool == _arrowTool);
+            _style.Show(_session.CurrentStyle, _session.Scene.DpiScale, _toolKinds.GetValueOrDefault(_canvas.Tool), forSelection: false);
             PlaceStylePanel(null);
         }
         else
@@ -444,6 +484,14 @@ internal sealed class EditorWindow : Window
             _style.Hide();
         }
     }
+
+    private static StyleKinds KindsOf(SnapPlan.Core.Model.Shape shape) => shape switch
+    {
+        ArrowShape => StyleKinds.Lines | StyleKinds.Arrow,
+        LeaderShape => StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
+        TextShape => StyleKinds.Text,
+        _ => StyleKinds.Lines | StyleKinds.Fill,
+    };
 
     private void PlaceStylePanel(Rect? anchor)
     {

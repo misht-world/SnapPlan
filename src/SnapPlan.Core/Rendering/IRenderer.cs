@@ -24,7 +24,20 @@ public interface IRenderer
     /// </summary>
     void DrawBaseImage(RectD destination, bool grayscale);
 
+    /// <summary>
+    /// Draws (possibly multi-line) text with its top-left at <paramref name="origin"/>. With a
+    /// <paramref name="haloColor"/>, first strokes the glyph outlines <paramref name="haloWidth"/> wide on each side.
+    /// Measurement must match <see cref="ITextMeasurer"/>.
+    /// </summary>
+    void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth);
+
     void PushClip(RectD rect);
 
     void PopClip();
+}
+
+/// <summary>Measures a text block the way the renderer draws it (implemented in the App, where fonts live).</summary>
+public interface ITextMeasurer
+{
+    SizeD Measure(string text, string fontFamily, double fontSize);
 }

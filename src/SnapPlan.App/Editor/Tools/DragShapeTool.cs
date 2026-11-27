@@ -6,8 +6,14 @@ using SnapPlan.Core.Model;
 
 namespace SnapPlan.App.Editor.Tools;
 
-/// <summary>Drag to draw a rectangle; Shift makes a square. The editor then switches to Select with it selected.</summary>
-internal sealed class RectangleTool(EditorSession session, ViewTransform view) : ITool
+/// <summary>
+/// Draws a shape spanned by one drag (rectangle, ellipse, arrow). <paramref name="create"/> builds it from the
+/// style, the drag ends and whether Shift is held. A plain click draws nothing.
+/// </summary>
+internal sealed class DragShapeTool(
+    EditorSession session,
+    ViewTransform view,
+    Func<ShapeStyle, PointD, PointD, bool, Shape> create) : ITool
 {
     private const double MinDragDip = 3;
 
@@ -32,8 +38,8 @@ internal sealed class RectangleTool(EditorSession session, ViewTransform view) :
         if (session.Draft is null && PointD.Distance(p, _start) < MinDragDip * view.SceneUnitsPerDip)
             return;
 
-        var shape = RectangleShape.FromDrag(session.CurrentStyle, _start, p, modifiers.HasFlag(ModifierKeys.Shift));
-        session.Draft = session.Draft is RectangleShape existing ? shape with { Id = existing.Id } : shape;
+        var shape = create(session.CurrentStyle, _start, p, modifiers.HasFlag(ModifierKeys.Shift));
+        session.Draft = session.Draft is { } existing ? shape.WithId(existing.Id) : shape;
         session.Invalidate();
     }
 
@@ -50,6 +56,8 @@ internal sealed class RectangleTool(EditorSession session, ViewTransform view) :
             session.Created(draft.Id);
         }
     }
+
+    public bool Commit() => false;
 
     public bool Cancel()
     {

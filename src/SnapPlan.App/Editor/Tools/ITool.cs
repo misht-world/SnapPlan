@@ -22,6 +22,9 @@ internal interface ITool
 
     void PointerUp(PointD p, ModifierKeys modifiers);
 
+    /// <summary>Enter: finishes a construction in progress (e.g. closes an outline). False when there was none.</summary>
+    bool Commit();
+
     /// <summary>Aborts the current action. Returns false when there was nothing to cancel.</summary>
     bool Cancel();
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using SnapPlan.App.Infrastructure;
+using SnapPlan.App.Overlay;
 using SnapPlan.App.Tray;
 using SnapPlan.Core.Input;
 using SnapPlan.Core.Settings;
@@ -14,12 +15,16 @@ internal enum CaptureSource
     SecondInstance,
 }
 
-/// <summary>Wires settings, hotkey and tray together. Lives for the whole app lifetime on the UI thread.</summary>
+/// <summary>Wires settings, hotkey, tray and overlays together. Lives for the whole app lifetime on the UI thread.</summary>
 internal sealed class AppController(Action exit) : IDisposable
 {
+    /// <summary>Lets the tray menu fade out before the screen is captured.</summary>
+    private static readonly TimeSpan TrayMenuCloseDelay = TimeSpan.FromMilliseconds(250);
+
     private readonly SettingsStore _store = new(AppPaths.SettingsFile);
     private HotkeyManager? _hotkey;
     private TrayIcon? _tray;
+    private OverlayController? _overlays;
 
     public void Start()
     {
@@ -29,21 +34,31 @@ internal sealed class AppController(Action exit) : IDisposable
             reloadSettings: () => ApplySettings(isReload: true),
             exit: exit);
 
+        _overlays = new OverlayController(warn: message => _tray.ShowWarning(message));
+        _overlays.Initialize();
+
         _hotkey = new HotkeyManager();
         _hotkey.Pressed += () => RequestCapture(CaptureSource.Hotkey);
 
         ApplySettings(isReload: false);
     }
 
-    public void RequestCapture(CaptureSource source)
+    public async void RequestCapture(CaptureSource source)
     {
+        long requestedAt = Stopwatch.GetTimestamp();
         Log.Info($"Capture requested ({source})");
-        _tray?.ShowInfo(Strings.CaptureNotImplemented);
+        if (source == CaptureSource.TrayMenu)
+        {
+            await Task.Delay(TrayMenuCloseDelay);
+            requestedAt = Stopwatch.GetTimestamp();
+        }
+        _overlays?.Open(requestedAt);
     }
 
     public void Dispose()
     {
         _hotkey?.Dispose();
+        _overlays?.Dispose();
         _tray?.Dispose();
     }
 

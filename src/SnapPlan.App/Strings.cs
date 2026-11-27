@@ -12,7 +12,9 @@ internal static class Strings
 
     public static string TrayToolTip(string hotkey) => $"SnapPlan — {hotkey}";
 
-    public const string CaptureNotImplemented = "Hotkey works. Screen capture is not implemented yet.";
+    public const string CaptureFailed = "Could not capture the screen. See the log for details.";
+
+    public const string CopyFailed = "Could not copy the image to the clipboard. Another app may be holding it.";
 
     public static string HotkeyInUse(string hotkey) =>
         $"{hotkey} is already used by another app. Change \"hotkey\" in settings, then choose Reload settings.";

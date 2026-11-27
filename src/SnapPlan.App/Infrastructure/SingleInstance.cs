@@ -42,6 +42,8 @@ internal sealed class SingleInstance : IDisposable
         {
             if (EventWaitHandle.TryOpenExisting(EventName, out var signal))
             {
+                // Let the running copy bring its overlay to the foreground.
+                NativeMethods.AllowSetForegroundWindow(NativeMethods.ASFW_ANY);
                 using (signal)
                     signal.Set();
                 return;

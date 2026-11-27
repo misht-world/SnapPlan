@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Company>EskizShot</Company>
+    <Product>EskizShot</Product>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

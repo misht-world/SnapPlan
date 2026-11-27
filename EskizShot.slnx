@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EskizShot.App/EskizShot.App.csproj" />
+    <Project Path="src/EskizShot.Core/EskizShot.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EskizShot.Core.Tests/EskizShot.Core.Tests.csproj" />
+  </Folder>
+</Solution>

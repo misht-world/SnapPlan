@@ -18,8 +18,11 @@ public interface IRenderer
 
     void StrokePath(PathGeometry path, Pen pen);
 
-    /// <summary>Draws the scene's base screenshot into <paramref name="destination"/>.</summary>
-    void DrawBaseImage(RectD destination);
+    /// <summary>
+    /// Draws the scene's base screenshot into <paramref name="destination"/>; in shades of gray when
+    /// <paramref name="grayscale"/> (a pixel operation, so it belongs to the renderer).
+    /// </summary>
+    void DrawBaseImage(RectD destination, bool grayscale);
 
     void PushClip(RectD rect);
 

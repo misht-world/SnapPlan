@@ -6,7 +6,13 @@ namespace SnapPlan.Core.Model;
 /// The document of one editor: the base screenshot (by size), its source DPI, the shapes (back to front)
 /// and scene-wide properties. Mutated only by commands (namespace SnapPlan.Core.Commands), so every change is undoable.
 /// </summary>
-public sealed class Scene(int imageWidth, int imageHeight, double dpiScale, CanvasBackground background = CanvasBackground.White)
+public sealed class Scene(
+    int imageWidth,
+    int imageHeight,
+    double dpiScale,
+    CanvasBackground background = CanvasBackground.White,
+    HaloSettings? halo = null,
+    FadeSettings? fade = null)
 {
     /// <summary>Gap between the outermost shape and the canvas edge when the canvas grows (SPEC §4б).</summary>
     public const double CanvasMargin = 10;
@@ -26,6 +32,24 @@ public sealed class Scene(int imageWidth, int imageHeight, double dpiScale, Canv
 
     public CanvasBackground Background { get; internal set; } = background;
 
+    public HaloSettings Halo { get; internal set; } = halo ?? HaloSettings.Default;
+
+    public FadeSettings Fade { get; internal set; } = (fade ?? FadeSettings.Default).Normalized();
+
+    /// <summary>Halo width on each side of a stroke, in pixels of this scene.</summary>
+    public double HaloWidth => HaloSettings.WidthDip * DpiScale;
+
+    /// <summary>Whether <paramref name="shape"/> gets a halo: its own override, else the scene switch.</summary>
+    public bool HasHalo(Shape shape) => shape.Style.Halo switch
+    {
+        HaloMode.On => true,
+        HaloMode.Off => false,
+        _ => Halo.Enabled,
+    };
+
+    /// <summary>Everything drawn for a shape, including its halo.</summary>
+    public RectD OuterBounds(Shape shape) => HasHalo(shape) ? shape.VisualBounds.Inflate(HaloWidth) : shape.VisualBounds;
+
     /// <summary>Raised after any change made through a command.</summary>
     public event Action? Changed;
 
@@ -34,18 +58,18 @@ public sealed class Scene(int imageWidth, int imageHeight, double dpiScale, Canv
     public int IndexOf(Guid id) => _shapes.FindIndex(s => s.Id == id);
 
     /// <summary>
-    /// The exported area: the screenshot, grown on each side where shapes (plus <paramref name="outline"/>,
-    /// e.g. the halo) go past it, with <see cref="CanvasMargin"/> to spare. Whole pixels.
+    /// The exported area: the screenshot, grown on each side where shapes (with their halo) go past it,
+    /// with <see cref="CanvasMargin"/> to spare. Whole pixels.
     /// </summary>
-    public PixelRect CanvasBounds(double outline = 0) => CanvasBoundsFor(_shapes, outline);
+    public PixelRect CanvasBounds() => CanvasBoundsFor(_shapes);
 
     /// <summary>Canvas bounds as if the scene held <paramref name="shapes"/> (used for live previews).</summary>
-    public PixelRect CanvasBoundsFor(IEnumerable<Shape> shapes, double outline = 0)
+    public PixelRect CanvasBoundsFor(IEnumerable<Shape> shapes)
     {
         double left = 0, top = 0, right = ImageWidth, bottom = ImageHeight;
         foreach (var shape in shapes)
         {
-            var b = shape.VisualBounds.Inflate(outline);
+            var b = OuterBounds(shape);
             if (b.Left < 0) left = Math.Min(left, b.Left - CanvasMargin);
             if (b.Top < 0) top = Math.Min(top, b.Top - CanvasMargin);
             if (b.Right > ImageWidth) right = Math.Max(right, b.Right + CanvasMargin);

@@ -1,7 +1,15 @@
 namespace SnapPlan.Core.Model;
 
+/// <summary>Per-shape halo override (SPEC §4): follow the scene switch, or force it on/off.</summary>
+public enum HaloMode
+{
+    Auto,
+    On,
+    Off,
+}
+
 /// <summary>Stroke style of a shape. <see cref="Width"/> is in physical pixels of the captured image.</summary>
-public sealed record ShapeStyle(Color32 Color, double Width, bool Dashed)
+public sealed record ShapeStyle(Color32 Color, double Width, bool Dashed, HaloMode Halo = HaloMode.Auto)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");

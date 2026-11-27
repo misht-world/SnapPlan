@@ -10,9 +10,11 @@ public class SceneTests
 
     private static RectangleShape Rect(double x, double y, double w, double h) => new(Guid.NewGuid(), Style, new RectD(x, y, w, h));
 
-    private static Scene With(params Shape[] shapes)
+    private static Scene With(params Shape[] shapes) => WithHalo(false, shapes);
+
+    private static Scene WithHalo(bool halo, params Shape[] shapes)
     {
-        var scene = new Scene(400, 300, 1.0);
+        var scene = new Scene(400, 300, 1.0, halo: HaloSettings.Default with { Enabled = halo });
         new UndoStack(scene).Execute(new AddShapesCommand(shapes));
         return scene;
     }
@@ -38,11 +40,11 @@ public class SceneTests
     }
 
     [Fact]
-    public void Canvas_includes_extra_outline()
+    public void Canvas_includes_the_halo()
     {
-        // Right edge 398, visual 399: inside. With a 2 px outline: 401 → grows to 411.
+        // Right edge 398, visual 399: inside. With a 2 px halo: 401 → grows to 411.
         Assert.Equal(new PixelRect(0, 0, 400, 300), With(Rect(10, 10, 388, 50)).CanvasBounds());
-        Assert.Equal(new PixelRect(0, 0, 411, 300), With(Rect(10, 10, 388, 50)).CanvasBounds(outline: 2));
+        Assert.Equal(new PixelRect(0, 0, 411, 300), WithHalo(true, Rect(10, 10, 388, 50)).CanvasBounds());
     }
 
     [Fact]

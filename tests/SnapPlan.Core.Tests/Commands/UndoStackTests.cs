@@ -134,4 +134,34 @@ public class UndoStackTests
         _stack.Undo();
         Assert.Equal(CanvasBackground.White, _scene.Background);
     }
+
+    [Fact]
+    public void Halo_change_is_undoable()
+    {
+        _stack.Execute(new SetHaloCommand(new HaloSettings(false, HaloSettings.Black)));
+        Assert.False(_scene.Halo.Enabled);
+        _stack.Undo();
+        Assert.Equal(HaloSettings.Default, _scene.Halo);
+    }
+
+    [Fact]
+    public void Fade_slider_drag_merges_into_one_step()
+    {
+        _stack.Execute(new SetFadeCommand(new FadeSettings(true, 0.4, false)));
+        _stack.Execute(new SetFadeCommand(new FadeSettings(true, 0.5, false), "fade-slider"));
+        _stack.Execute(new SetFadeCommand(new FadeSettings(true, 0.6, false), "fade-slider"));
+        Assert.Equal(0.6, _scene.Fade.Intensity);
+
+        _stack.Undo();
+        Assert.Equal(new FadeSettings(true, 0.4, false), _scene.Fade);
+        _stack.Undo();
+        Assert.False(_scene.Fade.Enabled);
+    }
+
+    [Fact]
+    public void Fade_intensity_is_clamped()
+    {
+        _stack.Execute(new SetFadeCommand(new FadeSettings(true, 2, false)));
+        Assert.Equal(FadeSettings.MaxIntensity, _scene.Fade.Intensity);
+    }
 }

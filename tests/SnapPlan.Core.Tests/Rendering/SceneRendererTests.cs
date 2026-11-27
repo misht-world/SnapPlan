@@ -15,7 +15,7 @@ internal sealed class RecordingRenderer : IRenderer
     public void FillRectangle(RectD rect, Color32 color) => Calls.Add($"rect {rect} {color}");
     public void FillPath(PathGeometry path, Color32 color) { Fills.Add(path); Calls.Add($"fill {path.Figures.Count} {color}"); }
     public void StrokePath(PathGeometry path, Pen pen) { Strokes.Add((path, pen)); Calls.Add($"stroke {path.Figures.Count} {pen.Color}"); }
-    public void DrawBaseImage(RectD destination) => Calls.Add($"image {destination}");
+    public void DrawBaseImage(RectD destination, bool grayscale) => Calls.Add($"image {destination}{(grayscale ? " gray" : "")}");
     public void PushClip(RectD rect) => Calls.Add($"clip {rect}");
     public void PopClip() => Calls.Add("pop");
 }
@@ -25,7 +25,7 @@ public class SceneRendererTests
     [Fact]
     public void Draws_background_then_image_then_shapes_inside_clip()
     {
-        var scene = new Scene(100, 50, 1.0);
+        var scene = new Scene(100, 50, 1.0, halo: HaloSettings.Default with { Enabled = false });
         var shape = new RectangleShape(Guid.NewGuid(), new ShapeStyle(Color32.FromHex("#2563EB"), 3, Dashed: true), new RectD(10, 10, 20, 20));
         new UndoStack(scene).Execute(new AddShapesCommand([shape]));
         var r = new RecordingRenderer();
@@ -47,7 +47,7 @@ public class SceneRendererTests
     [Fact]
     public void Preview_shapes_replace_scene_shapes()
     {
-        var scene = new Scene(100, 50, 1.0);
+        var scene = new Scene(100, 50, 1.0, halo: HaloSettings.Default with { Enabled = false });
         var r = new RecordingRenderer();
         var preview = new RectangleShape(Guid.NewGuid(), ShapeStyle.Default(1), new RectD(0, 0, 5, 5));
 

@@ -21,13 +21,38 @@ public static class SceneRenderer
             renderer.FillRectangle(scene.ImageBounds, Color32.FromHex("#FFFFFF").WithAlpha((byte)Math.Round(fade.Intensity * 255)));
 
         foreach (var shape in shapes ?? scene.Shapes)
-        {
-            // Halo right under its own shape (SPEC §4), so overlapping marks stay separated.
-            if (Scene.HasHalo(shape))
-                renderer.StrokePath(shape.Outline, HaloPenFor(shape.Style, scene));
-            renderer.StrokePath(shape.Outline, PenFor(shape.Style));
-        }
+            DrawShape(scene, renderer, shape);
         renderer.PopClip();
+    }
+
+    private static void DrawShape(Scene scene, IRenderer renderer, Shape shape)
+    {
+        var style = shape.Style;
+        var parts = shape.Parts;
+
+        // Halo right under its own shape (SPEC §4), so overlapping marks stay separated. Always solid,
+        // and around filled parts too (the arrowhead is outlined, its inside is covered by the fill).
+        if (Scene.HasHalo(shape))
+        {
+            var halo = HaloPenFor(style, scene);
+            foreach (var part in parts)
+                renderer.StrokePath(part.Path, halo);
+        }
+
+        var solid = new Pen(style.Color, style.Width);
+        foreach (var part in parts)
+        {
+            switch (part)
+            {
+                case FillPart fill:
+                    renderer.FillPath(fill.Path, style.Color);
+                    renderer.StrokePath(fill.Path, solid);
+                    break;
+                case StrokePart stroke:
+                    renderer.StrokePath(stroke.Path, stroke.CanDash ? PenFor(style) : solid);
+                    break;
+            }
+        }
     }
 
     public static Pen PenFor(ShapeStyle style) => new(style.Color, style.Width, style.DashPattern);

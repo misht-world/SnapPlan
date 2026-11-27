@@ -12,7 +12,7 @@ public sealed record RectangleShape(Guid Id, ShapeStyle Style, RectD Rect) : Sha
 
     public override RectD Bounds => Rect;
 
-    public override PathGeometry Outline => PathGeometry.Rectangle(Rect);
+    public override IReadOnlyList<ShapePart> Parts => [new StrokePart(PathGeometry.Rectangle(Rect))];
 
     public override IReadOnlyList<PointD> Handles
     {

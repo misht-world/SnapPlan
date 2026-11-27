@@ -33,6 +33,11 @@ public sealed record AppSettings
 
     public double FadeIntensity { get; init; } = FadeSettings.DefaultIntensity;
 
+    /// <summary>Arrowhead kind name (<see cref="Model.ArrowHead"/>).</summary>
+    public string ArrowHead { get; init; } = nameof(Model.ArrowHead.Filled);
+
+    public bool ArrowBothEnds { get; init; }
+
     public bool FadeGrayscale { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -52,7 +57,9 @@ public sealed record AppSettings
             HaloEnabled,
             ParseColor(HaloColor, d.HaloColor),
             Math.Clamp(double.IsFinite(FadeIntensity) ? FadeIntensity : d.FadeIntensity, 0, FadeSettings.MaxIntensity),
-            FadeGrayscale);
+            FadeGrayscale,
+            Enum.TryParse<Model.ArrowHead>(ArrowHead, ignoreCase: true, out var head) && Enum.IsDefined(head) ? head : d.Head,
+            ArrowBothEnds);
     }
 
     public AppSettings WithPreferences(EditorPreferences p) => this with
@@ -65,6 +72,8 @@ public sealed record AppSettings
         HaloColor = p.HaloColor.ToString(),
         FadeIntensity = Math.Round(p.FadeIntensity, 2),
         FadeGrayscale = p.FadeGrayscale,
+        ArrowHead = p.Head.ToString(),
+        ArrowBothEnds = p.BothEnds,
     };
 
     private static Color32 ParseColor(string? text, Color32 fallback)

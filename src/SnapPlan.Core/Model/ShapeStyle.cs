@@ -1,10 +1,26 @@
 namespace SnapPlan.Core.Model;
 
+/// <summary>Arrowhead kind (SPEC §3.1).</summary>
+public enum ArrowHead
+{
+    Filled,
+    Open,
+    None,
+}
+
 /// <summary>
 /// Style of a shape. <see cref="Width"/> is in physical pixels of the captured image.
 /// The halo (SPEC §4) is part of the style like the colour: on/off and white/black per shape.
+/// <see cref="Head"/> and <see cref="BothEnds"/> only matter for arrows.
 /// </summary>
-public sealed record ShapeStyle(Color32 Color, double Width, bool Dashed, bool Halo, Color32 HaloColor)
+public sealed record ShapeStyle(
+    Color32 Color,
+    double Width,
+    bool Dashed,
+    bool Halo,
+    Color32 HaloColor,
+    ArrowHead Head = ArrowHead.Filled,
+    bool BothEnds = false)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");

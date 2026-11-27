@@ -22,4 +22,7 @@ public sealed record PathGeometry(IReadOnlyList<PathFigure> Figures)
         new([new PathFigure(points[0], points.Skip(1).Select(p => (PathSegment)new LineSegment(p)).ToList(), Closed: true)]);
 
     public static PathGeometry Rectangle(RectD r) => Polygon(r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft);
+
+    public static PathGeometry Polyline(params PointD[] points) =>
+        new([new PathFigure(points[0], points.Skip(1).Select(p => (PathSegment)new LineSegment(p)).ToList(), Closed: false)]);
 }

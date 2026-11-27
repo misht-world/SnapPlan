@@ -15,7 +15,9 @@ public sealed record EditorPreferences(
     bool Halo,
     Color32 HaloColor,
     double FadeIntensity,
-    bool FadeGrayscale)
+    bool FadeGrayscale,
+    ArrowHead Head = ArrowHead.Filled,
+    bool BothEnds = false)
 {
     public static EditorPreferences Default { get; } = new(
         CanvasBackground.White, ShapeStyle.DefaultColor, ShapeStyle.DefaultWidthDip, Dashed: false,
@@ -24,7 +26,7 @@ public sealed record EditorPreferences(
     /// <summary>Line widths offered in the style panel, in DIP (SPEC §4).</summary>
     public static IReadOnlyList<double> Widths { get; } = [1, 2, 3, 5];
 
-    public ShapeStyle StyleFor(double dpiScale) => new(Color, WidthDip * dpiScale, Dashed, Halo, HaloColor);
+    public ShapeStyle StyleFor(double dpiScale) => new(Color, WidthDip * dpiScale, Dashed, Halo, HaloColor, Head, BothEnds);
 
     public FadeSettings InitialFade => new(Enabled: false, FadeIntensity, FadeGrayscale);
 
@@ -36,6 +38,8 @@ public sealed record EditorPreferences(
         Dashed = style.Dashed,
         Halo = style.Halo,
         HaloColor = style.HaloColor,
+        Head = style.Head,
+        BothEnds = style.BothEnds,
     };
 
     public EditorPreferences WithFade(FadeSettings fade) => this with { FadeIntensity = fade.Intensity, FadeGrayscale = fade.Grayscale };

@@ -15,8 +15,8 @@ public abstract record Shape(Guid Id, ShapeStyle Style)
     /// <summary>Bounds of everything drawn, including the stroke width.</summary>
     public virtual RectD VisualBounds => Bounds.Inflate(Style.Width / 2);
 
-    /// <summary>The stroke path in scene coordinates.</summary>
-    public abstract PathGeometry Outline { get; }
+    /// <summary>What to draw, in scene coordinates (lines and fills; the halo follows them).</summary>
+    public abstract IReadOnlyList<ShapePart> Parts { get; }
 
     /// <summary>Edit handles, in a fixed per-shape order understood by <see cref="MoveHandle"/>.</summary>
     public abstract IReadOnlyList<PointD> Handles { get; }

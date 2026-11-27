@@ -16,7 +16,7 @@
 - [x] Правки SPEC.md и CLAUDE.md (.NET 10, приоритет клавиш, единицы DIP, облачко по сторонам, ITextMeasurer, DIB, ограничения BitBlt, этап D)
 - [x] `.gitignore`, `LICENSE` (MIT), `docs/PLAN.md`
 - [x] `git init`, remote `origin` → `github.com/misht-world/EskizShot`, первый коммит (без push)
-- [ ] Установить .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`)
+- [x] Установить .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`)
 
 **Готово:** `dotnet --list-sdks` показывает 10.x; репозиторий инициализирован.
 

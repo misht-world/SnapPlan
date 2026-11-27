@@ -21,16 +21,16 @@
 **Готово:** `dotnet --list-sdks` показывает 10.x; репозиторий инициализирован.
 
 ## M0. Каркас
-- [ ] Solution `EskizShot.slnx`: `EskizShot.Core`, `EskizShot.App`, `tests/EskizShot.Core.Tests` (xUnit v3); `global.json`; `Directory.Build.props` (nullable, warnings as errors)
-- [ ] `app.manifest` с Per-Monitor V2
-- [ ] Single-instance (именованный mutex); повторный запуск exe просит запущенную копию сделать захват
-- [ ] Иконка в трее (H.NotifyIcon.Wpf, временная иконка), меню: Open settings, Reload settings, Exit
-- [ ] Глобальный хоткей `RegisterHotKey` (Ctrl+Shift+W), разбор строки хоткея в Core, уведомление при конфликте
-- [ ] `settings.json` в `%APPDATA%\EskizShot\`: version, hotkey; атомарная запись; битый файл → `settings.bad.json` + дефолты
-- [ ] Строки UI (английский) в одном классе `Strings`
-- [ ] Лог в `%LOCALAPPDATA%\EskizShot\logs\`
-- [ ] `.gitattributes`
-- [ ] Тесты: разбор хоткея, загрузка/сохранение настроек
+- [x] Solution `EskizShot.slnx`: `EskizShot.Core`, `EskizShot.App`, `tests/EskizShot.Core.Tests` (xUnit v3 на Microsoft.Testing.Platform); `global.json`; `Directory.Build.props` (nullable, warnings as errors)
+- [x] `app.manifest` с Per-Monitor V2
+- [x] Single-instance (именованный mutex); повторный запуск exe просит запущенную копию сделать захват
+- [x] Иконка в трее (H.NotifyIcon.Wpf, временная иконка), меню: Open settings, Reload settings, Exit
+- [x] Глобальный хоткей `RegisterHotKey` (Ctrl+Shift+W), разбор строки хоткея в Core, уведомление при конфликте
+- [x] `settings.json` в `%APPDATA%\EskizShot\`: version, hotkey; атомарная запись; битый файл → `settings.bad.json` + дефолты
+- [x] Строки UI (английский) в одном классе `Strings`
+- [x] Лог в `%LOCALAPPDATA%\EskizShot\logs\`
+- [x] `.gitattributes`
+- [x] Тесты: разбор хоткея, загрузка/сохранение настроек
 
 **Готово:** приложение в трее, хоткей показывает тестовое уведомление, второй экземпляр не запускается, `dotnet test` зелёный.
 

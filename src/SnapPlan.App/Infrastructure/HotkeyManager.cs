@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
-using EskizShot.Core.Input;
+using SnapPlan.Core.Input;
 
-namespace EskizShot.App.Infrastructure;
+namespace SnapPlan.App.Infrastructure;
 
 /// <summary>
 /// Registers one global hotkey via RegisterHotKey on a message-only window and raises <see cref="Pressed"/>.
@@ -17,7 +17,7 @@ internal sealed class HotkeyManager : IDisposable
 
     public HotkeyManager()
     {
-        var parameters = new HwndSourceParameters("EskizShot.Hotkey")
+        var parameters = new HwndSourceParameters("SnapPlan.Hotkey")
         {
             ParentWindow = NativeMethods.HWND_MESSAGE,
             WindowStyle = 0,

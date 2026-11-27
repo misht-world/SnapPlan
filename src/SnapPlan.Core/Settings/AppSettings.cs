@@ -1,4 +1,4 @@
-namespace EskizShot.Core.Settings;
+namespace SnapPlan.Core.Settings;
 
 /// <summary>
 /// User settings persisted to settings.json. Kept deliberately small: anything the user

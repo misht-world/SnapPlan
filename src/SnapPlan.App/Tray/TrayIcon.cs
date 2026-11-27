@@ -2,9 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
-using EskizShot.App.Infrastructure;
+using SnapPlan.App.Infrastructure;
 
-namespace EskizShot.App.Tray;
+namespace SnapPlan.App.Tray;
 
 /// <summary>Tray icon with context menu and balloon notifications.</summary>
 internal sealed class TrayIcon : IDisposable

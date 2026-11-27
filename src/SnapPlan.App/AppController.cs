@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using EskizShot.App.Infrastructure;
-using EskizShot.App.Tray;
-using EskizShot.Core.Input;
-using EskizShot.Core.Settings;
+using SnapPlan.App.Infrastructure;
+using SnapPlan.App.Tray;
+using SnapPlan.Core.Input;
+using SnapPlan.Core.Settings;
 
-namespace EskizShot.App;
+namespace SnapPlan.App;
 
 internal enum CaptureSource
 {

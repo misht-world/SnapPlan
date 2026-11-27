@@ -1,10 +1,10 @@
-using EskizShot.Core.Settings;
+using SnapPlan.Core.Settings;
 
-namespace EskizShot.Core.Tests.Settings;
+namespace SnapPlan.Core.Tests.Settings;
 
 public sealed class SettingsStoreTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "EskizShotTests", Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "SnapPlanTests", Guid.NewGuid().ToString("N"));
 
     private string FilePath => Path.Combine(_dir, "sub", "settings.json");
 

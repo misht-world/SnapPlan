@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace EskizShot.App.Infrastructure;
+namespace SnapPlan.App.Infrastructure;
 
 internal static partial class NativeMethods
 {

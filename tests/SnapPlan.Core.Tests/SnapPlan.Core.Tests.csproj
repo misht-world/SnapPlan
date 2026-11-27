@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\EskizShot.Core\EskizShot.Core.csproj" />
+    <ProjectReference Include="..\..\src\SnapPlan.Core\SnapPlan.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

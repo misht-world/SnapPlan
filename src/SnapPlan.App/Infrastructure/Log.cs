@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace EskizShot.App.Infrastructure;
+namespace SnapPlan.App.Infrastructure;
 
 /// <summary>Minimal thread-safe file log: one file per day, files older than <see cref="KeepDays"/> are removed.</summary>
 internal static class Log
@@ -32,7 +32,7 @@ internal static class Log
                 var line = $"{now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)} [{level}] {message}";
                 if (ex is not null)
                     line += Environment.NewLine + ex;
-                var file = Path.Combine(AppPaths.LogDirectory, $"eskizshot-{now:yyyyMMdd}.log");
+                var file = Path.Combine(AppPaths.LogDirectory, $"snapplan-{now:yyyyMMdd}.log");
                 File.AppendAllText(file, line + Environment.NewLine);
             }
         }
@@ -48,7 +48,7 @@ internal static class Log
     private static void DeleteOldFiles()
     {
         var cutoff = DateTime.Now.AddDays(-KeepDays);
-        foreach (var file in Directory.EnumerateFiles(AppPaths.LogDirectory, "eskizshot-*.log"))
+        foreach (var file in Directory.EnumerateFiles(AppPaths.LogDirectory, "snapplan-*.log"))
         {
             if (File.GetLastWriteTime(file) < cutoff)
                 File.Delete(file);

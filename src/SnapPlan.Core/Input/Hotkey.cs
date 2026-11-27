@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace EskizShot.Core.Input;
+namespace SnapPlan.Core.Input;
 
 /// <summary>Modifier keys of a global hotkey.</summary>
 [Flags]

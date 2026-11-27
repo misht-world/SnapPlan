@@ -1,6 +1,6 @@
-using EskizShot.Core.Input;
+using SnapPlan.Core.Input;
 
-namespace EskizShot.Core.Tests.Input;
+namespace SnapPlan.Core.Tests.Input;
 
 public class HotkeyTests
 {

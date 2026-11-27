@@ -6,8 +6,8 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>EskizShot</AssemblyName>
-    <RootNamespace>EskizShot.App</RootNamespace>
+    <AssemblyName>SnapPlan</AssemblyName>
+    <RootNamespace>SnapPlan.App</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Required by [LibraryImport] source-generated P/Invoke. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EskizShot.Core\EskizShot.Core.csproj" />
+    <ProjectReference Include="..\SnapPlan.Core\SnapPlan.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

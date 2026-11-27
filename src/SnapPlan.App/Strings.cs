@@ -1,16 +1,16 @@
-namespace EskizShot.App;
+namespace SnapPlan.App;
 
 /// <summary>All user-visible UI text, in one place.</summary>
 internal static class Strings
 {
-    public const string AppName = "EskizShot";
+    public const string AppName = "SnapPlan";
 
     public const string MenuCapture = "Capture";
     public const string MenuOpenSettings = "Open settings";
     public const string MenuReloadSettings = "Reload settings";
     public const string MenuExit = "Exit";
 
-    public static string TrayToolTip(string hotkey) => $"EskizShot — {hotkey}";
+    public static string TrayToolTip(string hotkey) => $"SnapPlan — {hotkey}";
 
     public const string CaptureNotImplemented = "Hotkey works. Screen capture is not implemented yet.";
 

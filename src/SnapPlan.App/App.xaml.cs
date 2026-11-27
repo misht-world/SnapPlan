@@ -1,8 +1,8 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
-using EskizShot.App.Infrastructure;
+using SnapPlan.App.Infrastructure;
 
-namespace EskizShot.App;
+namespace SnapPlan.App;
 
 public partial class App : Application
 {
@@ -21,7 +21,7 @@ public partial class App : Application
             return;
         }
 
-        Log.Info($"Starting EskizShot {typeof(App).Assembly.GetName().Version}");
+        Log.Info($"Starting SnapPlan {typeof(App).Assembly.GetName().Version}");
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("Unhandled exception", args.ExceptionObject as Exception);
 

@@ -1,4 +1,4 @@
-namespace EskizShot.App.Infrastructure;
+namespace SnapPlan.App.Infrastructure;
 
 /// <summary>
 /// One running copy per user session (named mutex). A second launch signals the first one
@@ -6,8 +6,8 @@ namespace EskizShot.App.Infrastructure;
 /// </summary>
 internal sealed class SingleInstance : IDisposable
 {
-    private const string MutexName = @"Local\EskizShot.SingleInstance.6F1C2B7E";
-    private const string EventName = @"Local\EskizShot.Capture.6F1C2B7E";
+    private const string MutexName = @"Local\SnapPlan.SingleInstance.6F1C2B7E";
+    private const string EventName = @"Local\SnapPlan.Capture.6F1C2B7E";
 
     private readonly Mutex _mutex;
     private readonly EventWaitHandle _event;

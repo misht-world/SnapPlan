@@ -1,4 +1,4 @@
-# CLAUDE.md — EskizShot
+# CLAUDE.md — SnapPlan
 
 Screen capture + annotation tool for Windows 11 (C#/.NET 10, WPF). Full spec: **SPEC.md** — read it before any work.
 
@@ -10,7 +10,7 @@ Screen capture + annotation tool for Windows 11 (C#/.NET 10, WPF). Full spec: **
 - If the spec is unclear or seems wrong, ask — don't guess silently. Propose changes to SPEC.md as a diff and apply only after approval.
 
 ## Architecture rules
-- `EskizShot.Core` must not reference WPF / System.Windows / System.Drawing. Pure model + geometry + commands.
+- `SnapPlan.Core` must not reference WPF / System.Windows / System.Drawing. Pure model + geometry + commands.
 - All geometry (Bezier through handle, revision cloud arcs, ANSI31 hatch, sketch jitter, hit-testing) lives in Core and is unit-tested.
 - Rendering only through `IRenderer`. The WPF renderer must not contain geometry logic — this keeps a future EMF renderer (v2) cheap.
 - Every user-visible change to the scene goes through a Command (undo/redo). No direct mutations from UI code.
@@ -29,8 +29,8 @@ Screen capture + annotation tool for Windows 11 (C#/.NET 10, WPF). Full spec: **
 ```
 dotnet build
 dotnet test
-dotnet run --project src/EskizShot.App
-dotnet publish src/EskizShot.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+dotnet run --project src/SnapPlan.App
+dotnet publish src/SnapPlan.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
 ## Gotchas

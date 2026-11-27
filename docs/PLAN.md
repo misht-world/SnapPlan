@@ -1,4 +1,4 @@
-# EskizShot — план работ
+# SnapPlan — план работ
 
 Источник требований — [SPEC.md](../SPEC.md). Этапы — SPEC §9.
 
@@ -15,20 +15,20 @@
 ## P. Подготовка
 - [x] Правки SPEC.md и CLAUDE.md (.NET 10, приоритет клавиш, единицы DIP, облачко по сторонам, ITextMeasurer, DIB, ограничения BitBlt, этап D)
 - [x] `.gitignore`, `LICENSE` (MIT), `docs/PLAN.md`
-- [x] `git init`, remote `origin` → `github.com/misht-world/EskizShot`, первый коммит (без push)
+- [x] `git init`, remote `origin` → `github.com/misht-world/SnapPlan`, первый коммит (без push)
 - [x] Установить .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`)
 
 **Готово:** `dotnet --list-sdks` показывает 10.x; репозиторий инициализирован.
 
 ## M0. Каркас
-- [x] Solution `EskizShot.slnx`: `EskizShot.Core`, `EskizShot.App`, `tests/EskizShot.Core.Tests` (xUnit v3 на Microsoft.Testing.Platform); `global.json`; `Directory.Build.props` (nullable, warnings as errors)
+- [x] Solution `SnapPlan.slnx`: `SnapPlan.Core`, `SnapPlan.App`, `tests/SnapPlan.Core.Tests` (xUnit v3 на Microsoft.Testing.Platform); `global.json`; `Directory.Build.props` (nullable, warnings as errors)
 - [x] `app.manifest` с Per-Monitor V2
 - [x] Single-instance (именованный mutex); повторный запуск exe просит запущенную копию сделать захват
 - [x] Иконка в трее (H.NotifyIcon.Wpf, временная иконка), меню: Open settings, Reload settings, Exit
 - [x] Глобальный хоткей `RegisterHotKey` (Ctrl+Shift+W), разбор строки хоткея в Core, уведомление при конфликте
-- [x] `settings.json` в `%APPDATA%\EskizShot\`: version, hotkey; атомарная запись; битый файл → `settings.bad.json` + дефолты
+- [x] `settings.json` в `%APPDATA%\SnapPlan\`: version, hotkey; атомарная запись; битый файл → `settings.bad.json` + дефолты
 - [x] Строки UI (английский) в одном классе `Strings`
-- [x] Лог в `%LOCALAPPDATA%\EskizShot\logs\`
+- [x] Лог в `%LOCALAPPDATA%\SnapPlan\logs\`
 - [x] `.gitattributes`
 - [x] Тесты: разбор хоткея, загрузка/сохранение настроек
 

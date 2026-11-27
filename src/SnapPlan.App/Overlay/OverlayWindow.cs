@@ -3,9 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using SnapPlan.App.Capture;
 using SnapPlan.App.Infrastructure;
 using SnapPlan.Core.Geometry;
@@ -20,18 +18,10 @@ namespace SnapPlan.App.Overlay;
 /// </summary>
 internal sealed class OverlayWindow : Window
 {
-    private const double HandleToleranceDip = 6;
-
-    /// <summary>
-    /// Software rendering keeps idle memory ~40 MB lower (the GPU path holds full-screen D3D resources after
-    /// the first show) with the same show time at 1080p. Re-check drawing speed on 4K once shapes exist (M2).
-    /// </summary>
-    private const bool UseSoftwareRendering = true;
-
     private readonly Image _image = new() { Stretch = Stretch.Fill };
     private readonly SelectionLayer _layer = new();
-    private readonly Rectangle _flash = new() { Fill = Brushes.White, Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
     private IntPtr _hwnd;
+    private bool _allowClose;
 
     public OverlayWindow(MonitorInfo monitor)
     {
@@ -53,7 +43,7 @@ internal sealed class OverlayWindow : Window
         Height = monitor.Bounds.Height / monitor.DpiScale;
 
         RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.NearestNeighbor);
-        Content = new Grid { Children = { _image, _layer, _flash } };
+        Content = new Grid { Children = { _image, _layer } };
         _layer.Bind(Editor, monitor.DpiScale);
     }
 
@@ -63,12 +53,11 @@ internal sealed class OverlayWindow : Window
 
     public BitmapSource? Image => _image.Source as BitmapSource;
 
-    public IntPtr Handle => _hwnd;
+    /// <summary>A frame started in this window (used to clear frames on other monitors).</summary>
+    public event Action<OverlayWindow>? SelectionStarted;
 
-    /// <summary>The frame changed in this window (used to clear frames on other monitors).</summary>
-    public event Action<OverlayWindow>? SelectionChanged;
-
-    public event Action<OverlayWindow, KeyEventArgs>? KeyPressed;
+    /// <summary>The user released the mouse with a frame (monitor-local physical pixels).</summary>
+    public event Action<OverlayWindow, PixelRect>? SelectionCompleted;
 
     public event Action? CloseRequested;
 
@@ -79,15 +68,9 @@ internal sealed class OverlayWindow : Window
     {
         base.OnSourceInitialized(e);
         _hwnd = new WindowInteropHelper(this).Handle;
-        if (UseSoftwareRendering && HwndSource.FromHwnd(_hwnd)?.CompositionTarget is { } target)
-            target.RenderMode = RenderMode.SoftwareOnly;
-
-        // Keep out of Alt+Tab.
-        var ex = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE);
-        NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, (IntPtr)((long)ex | NativeMethods.WS_EX_TOOLWINDOW));
-
-        int disable = 1;
-        NativeMethods.DwmSetWindowAttribute(_hwnd, NativeMethods.DWMWA_TRANSITIONS_FORCEDISABLED, ref disable, sizeof(int));
+        WindowHelpers.ApplyRenderMode(_hwnd);
+        WindowHelpers.HideFromAltTab(_hwnd);
+        WindowHelpers.DisableTransitions(_hwnd);
         PlaceOnMonitor();
     }
 
@@ -95,11 +78,8 @@ internal sealed class OverlayWindow : Window
     public void Prepare(BitmapSource image)
     {
         Editor.Clear();
-        _flash.BeginAnimation(OpacityProperty, null);
-        _flash.Opacity = 0;
         _image.Source = image;
         _layer.Bind(Editor, Monitor.DpiScale);
-        Cursor = Cursors.Cross;
     }
 
     /// <summary>Shows the window invisibly (cloaked) so WPF can render it.</summary>
@@ -107,13 +87,13 @@ internal sealed class OverlayWindow : Window
     {
         if (_hwnd == IntPtr.Zero)
             new WindowInteropHelper(this).EnsureHandle();
-        SetCloaked(true);
+        WindowHelpers.SetCloaked(_hwnd, true);
         if (!IsVisible)
             Show();
         PlaceOnMonitor();
     }
 
-    public void Uncloak() => SetCloaked(false);
+    public void Uncloak() => WindowHelpers.SetCloaked(_hwnd, false);
 
     public void ActivateForInput()
     {
@@ -125,14 +105,14 @@ internal sealed class OverlayWindow : Window
     /// <summary>
     /// Step 1 of closing: makes the window invisible at once and drops the screenshot.
     /// The window stays shown (cloaked) so WPF renders the empty frame and releases the bitmap
-    /// on its render thread; call <see cref="Hide"/> after that render.
+    /// on its render thread; call <see cref="Window.Hide"/> after that render.
     /// </summary>
     public void Conceal()
     {
         if (IsMouseCaptured)
             ReleaseMouseCapture();
         if (_hwnd != IntPtr.Zero)
-            SetCloaked(true);
+            WindowHelpers.SetCloaked(_hwnd, true);
         _image.Source = null;
         Editor.Clear();
         _layer.InvalidateVisual();
@@ -140,67 +120,49 @@ internal sealed class OverlayWindow : Window
 
     public void ClearSelection()
     {
-        if (Editor.Selection is null)
+        if (Editor.Selection is null && !Editor.IsDragging)
             return;
         Editor.Clear();
         _layer.InvalidateVisual();
     }
 
-    public void Nudge(int dx, int dy)
+    public void Destroy()
     {
-        if (Editor.Nudge(dx, dy))
-            _layer.InvalidateVisual();
-    }
-
-    /// <summary>Flashes the selection white, then calls <paramref name="completed"/>.</summary>
-    public void Flash(Action completed)
-    {
-        if (_layer.SelectionDip is not { } r)
-        {
-            completed();
-            return;
-        }
-        _flash.Margin = new Thickness(r.Left, r.Top, 0, 0);
-        _flash.Width = r.Width;
-        _flash.Height = r.Height;
-        var animation = new DoubleAnimation(0.9, 0, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop };
-        animation.Completed += (_, _) => completed();
-        _flash.BeginAnimation(OpacityProperty, animation);
+        _allowClose = true;
+        Close();
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
         CaptureMouse();
-        Editor.PointerDown(ToPixels(e.GetPosition(this)), HandleToleranceDip * Scale);
+        Editor.PointerDown(ToPixels(e.GetPosition(this)));
+        _layer.InvalidateVisual();
         e.Handled = true;
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        var p = ToPixels(e.GetPosition(this));
-        if (Editor.IsDragging)
+        bool hadFrame = Editor.Selection is not null;
+        if (Editor.IsDragging && Editor.PointerMove(ToPixels(e.GetPosition(this))))
         {
-            if (Editor.PointerMove(p))
-            {
-                _layer.InvalidateVisual();
-                SelectionChanged?.Invoke(this);
-            }
-            return;
+            _layer.InvalidateVisual();
+            if (!hadFrame)
+                SelectionStarted?.Invoke(this);
         }
-        Cursor = CursorFor(Editor.HitTest(p, HandleToleranceDip * Scale));
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        if (Editor.IsDragging)
-        {
-            Editor.PointerUp(ToPixels(e.GetPosition(this)));
-            _layer.InvalidateVisual();
-        }
+        if (!Editor.IsDragging)
+            return;
+        var frame = Editor.PointerUp(ToPixels(e.GetPosition(this)));
         ReleaseMouseCapture();
+        _layer.InvalidateVisual();
+        if (frame is { } r)
+            SelectionCompleted?.Invoke(this, r);
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
@@ -208,7 +170,7 @@ internal sealed class OverlayWindow : Window
         base.OnLostMouseCapture(e);
         if (Editor.IsDragging)
         {
-            Editor.CancelDrag();
+            Editor.Clear();
             _layer.InvalidateVisual();
         }
     }
@@ -223,7 +185,9 @@ internal sealed class OverlayWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        KeyPressed?.Invoke(this, e);
+        e.Handled = true;
+        if (e.Key == Key.Escape)
+            CloseRequested?.Invoke();
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -237,19 +201,7 @@ internal sealed class OverlayWindow : Window
         base.OnClosing(e);
     }
 
-    private bool _allowClose;
-
-    public void Destroy()
-    {
-        _allowClose = true;
-        Close();
-    }
-
-    private PointD ToPixels(Point dip)
-    {
-        double s = Scale;
-        return new PointD(dip.X * s, dip.Y * s);
-    }
+    private PointD ToPixels(Point dip) => new(dip.X * Scale, dip.Y * Scale);
 
     private void PlaceOnMonitor()
     {
@@ -257,20 +209,4 @@ internal sealed class OverlayWindow : Window
         NativeMethods.SetWindowPos(_hwnd, NativeMethods.HWND_TOPMOST, b.X, b.Y, b.Width, b.Height,
             NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOOWNERZORDER);
     }
-
-    private void SetCloaked(bool cloaked)
-    {
-        int value = cloaked ? 1 : 0;
-        NativeMethods.DwmSetWindowAttribute(_hwnd, NativeMethods.DWMWA_CLOAK, ref value, sizeof(int));
-    }
-
-    private static Cursor CursorFor(SelectionHandle handle) => handle switch
-    {
-        SelectionHandle.Move => Cursors.SizeAll,
-        SelectionHandle.TopLeft or SelectionHandle.BottomRight => Cursors.SizeNWSE,
-        SelectionHandle.TopRight or SelectionHandle.BottomLeft => Cursors.SizeNESW,
-        SelectionHandle.Top or SelectionHandle.Bottom => Cursors.SizeNS,
-        SelectionHandle.Left or SelectionHandle.Right => Cursors.SizeWE,
-        _ => Cursors.Cross,
-    };
 }

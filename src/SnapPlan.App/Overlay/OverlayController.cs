@@ -1,28 +1,30 @@
 using System.Diagnostics;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using SnapPlan.App.Capture;
-using SnapPlan.App.Export;
 using SnapPlan.App.Infrastructure;
+using SnapPlan.Core.Geometry;
 
 namespace SnapPlan.App.Overlay;
 
 /// <summary>
 /// Owns one <see cref="OverlayWindow"/> per monitor and runs a capture session:
-/// capture → show (cloaked until rendered) → select → copy with a white flash → hide.
+/// capture → show (cloaked until rendered) → select → hide and hand the area to the editor.
 /// UI thread only.
 /// </summary>
 internal sealed class OverlayController(Action<string> warn) : IDisposable
 {
-    private enum State { Closed, Opening, Open, Copying }
+    private enum State { Closed, Opening, Open }
 
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private List<OverlayWindow> _windows = [];
     private IReadOnlyList<MonitorInfo> _monitors = [];
     private State _state;
+
+    /// <summary>The user selected an area; the overlay is already closing.</summary>
+    public event Action<CapturedArea>? CaptureCompleted;
 
     public void Initialize()
     {
@@ -104,64 +106,38 @@ internal sealed class OverlayController(Action<string> warn) : IDisposable
         GC.Collect();
     });
 
-    private async void Copy()
+    private void OnSelectionCompleted(OverlayWindow window, PixelRect area)
     {
-        var window = _windows.FirstOrDefault(w => w.Editor.Selection is not null && !w.Editor.IsDragging);
-        if (window?.Image is not BitmapSource image)
-            return; // No frame: Ctrl+C / Enter do nothing.
-
-        _state = State.Copying;
-        var area = window.Editor.Selection!.Value;
-        var started = Stopwatch.GetTimestamp();
+        if (_state != State.Open || window.Image is not BitmapSource image)
+            return;
         try
         {
-            var flashed = new TaskCompletionSource();
-            window.Flash(() => flashed.TrySetResult());
-            var export = Task.Run(() => ImageExporter.Export(image, area));
-            await Task.WhenAll(export, flashed.Task);
-
-            if (ClipboardWriter.TrySetImage(window.Handle, export.Result))
-                Log.Info($"Copied {area.Width}x{area.Height} in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0} ms");
-            else
-                warn(Strings.CopyFailed);
+            // An independent copy, so the full-monitor screenshots can be released right away.
+            var crop = CropToNewBitmap(image, area);
+            var screenRect = area.Offset(window.Monitor.Bounds.X, window.Monitor.Bounds.Y);
+            Close();
+            Log.Info($"Selected {area.Width}x{area.Height} at {screenRect.X},{screenRect.Y}");
+            CaptureCompleted?.Invoke(new CapturedArea(crop, screenRect, window.Monitor));
         }
         catch (Exception ex)
         {
-            Log.Error("Copy failed", ex);
-            warn(Strings.CopyFailed);
-        }
-        finally
-        {
+            Log.Error("Could not open the selection", ex);
+            warn(Strings.CaptureFailed);
             Close();
         }
     }
 
-    private void OnKeyPressed(OverlayWindow sender, KeyEventArgs e)
+    private static BitmapSource CropToNewBitmap(BitmapSource source, PixelRect area)
     {
-        e.Handled = true;
-        if (_state != State.Open)
-            return;
-
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
-        switch (key)
-        {
-            case Key.Escape: Close(); break;
-            case Key.Enter: Copy(); break;
-            case Key.C when ctrl: Copy(); break;
-            case Key.Left: Nudge(-step, 0); break;
-            case Key.Right: Nudge(step, 0); break;
-            case Key.Up: Nudge(0, -step); break;
-            case Key.Down: Nudge(0, step); break;
-            default: e.Handled = false; break;
-        }
+        int stride = area.Width * 4;
+        var pixels = new byte[stride * area.Height];
+        source.CopyPixels(new System.Windows.Int32Rect(area.X, area.Y, area.Width, area.Height), pixels, stride, 0);
+        var bitmap = BitmapSource.Create(area.Width, area.Height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+        bitmap.Freeze();
+        return bitmap;
     }
 
-    private void Nudge(int dx, int dy) =>
-        _windows.FirstOrDefault(w => w.Editor.Selection is not null)?.Nudge(dx, dy);
-
-    private void OnSelectionChanged(OverlayWindow sender)
+    private void OnSelectionStarted(OverlayWindow sender)
     {
         // Selection lives on one monitor only.
         foreach (var w in _windows)
@@ -186,8 +162,8 @@ internal sealed class OverlayController(Action<string> warn) : IDisposable
         _windows = monitors.Select(m =>
         {
             var w = new OverlayWindow(m);
-            w.KeyPressed += OnKeyPressed;
-            w.SelectionChanged += OnSelectionChanged;
+            w.SelectionStarted += OnSelectionStarted;
+            w.SelectionCompleted += OnSelectionCompleted;
             w.CloseRequested += OnCloseRequested;
             return w;
         }).ToList();

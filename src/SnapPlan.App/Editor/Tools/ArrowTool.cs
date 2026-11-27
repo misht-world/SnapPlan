@@ -47,7 +47,7 @@ internal sealed class ArrowTool(EditorSession session, ViewTransform view) : ITo
         {
             session.Draft = null;
             session.Execute(new AddShapesCommand([draft]));
-            session.Select([draft.Id]);
+            session.Created(draft.Id);
         }
     }
 

@@ -47,6 +47,16 @@ internal sealed class EditorSession
     /// <summary>Something visible changed (scene, selection, preview).</summary>
     public event Action? Invalidated;
 
+    /// <summary>A drawing tool finished a new shape (already in the scene and selected).</summary>
+    public event Action<Guid>? ShapeCreated;
+
+    /// <summary>Called by drawing tools after adding a shape: selects it and announces it.</summary>
+    public void Created(Guid id)
+    {
+        Select([id]);
+        ShapeCreated?.Invoke(id);
+    }
+
     public void Invalidate() => Invalidated?.Invoke();
 
     public void Execute(ISceneCommand command) => History.Execute(command);

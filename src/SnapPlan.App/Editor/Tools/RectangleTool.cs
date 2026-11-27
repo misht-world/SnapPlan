@@ -6,7 +6,7 @@ using SnapPlan.Core.Model;
 
 namespace SnapPlan.App.Editor.Tools;
 
-/// <summary>Drag to draw a rectangle; Shift makes a square. The new shape is selected.</summary>
+/// <summary>Drag to draw a rectangle; Shift makes a square. The editor then switches to Select with it selected.</summary>
 internal sealed class RectangleTool(EditorSession session, ViewTransform view) : ITool
 {
     private const double MinDragDip = 3;
@@ -47,7 +47,7 @@ internal sealed class RectangleTool(EditorSession session, ViewTransform view) :
         {
             session.Draft = null;
             session.Execute(new AddShapesCommand([draft]));
-            session.Select([draft.Id]);
+            session.Created(draft.Id);
         }
     }
 

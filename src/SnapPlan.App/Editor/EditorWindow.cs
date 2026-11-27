@@ -86,6 +86,9 @@ internal sealed class EditorWindow : Window
 
         WindowStartupLocation = WindowStartupLocation.Manual;
         UseLayoutRounding = true;
+        // Never narrower than the toolbar and chips need (SPEC §4в); outer size = client + frame.
+        MinWidth = EditorLayout.MinClientWidth + 16;
+        MinHeight = EditorLayout.MinClientHeight + EditorLayout.TitleBar + 8;
         Title = Strings.EditorTitle(scene.ImageWidth, scene.ImageHeight);
         Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico"));
 
@@ -107,6 +110,8 @@ internal sealed class EditorWindow : Window
         scene.Changed += OnSceneChanged;
         _session.Invalidated += ScheduleGrow;
         _session.Invalidated += UpdateStylePanel;
+        // After drawing, go straight to editing the new shape; the next one starts from the toolbar or its key.
+        _session.ShapeCreated += _ => SetTool(_selectTool, clearSelection: false);
         _canvas.CanAutoPan = CanAutoPan;
         root.SizeChanged += (_, _) => UpdateStylePanel();
         SetTool(select);
@@ -244,11 +249,11 @@ internal sealed class EditorWindow : Window
 
     // ---------- Actions ----------
 
-    private void SetTool(ITool tool)
+    private void SetTool(ITool tool, bool clearSelection = true)
     {
         _canvas.Tool?.Cancel();
         _canvas.Tool = tool;
-        if (tool == _selectTool)
+        if (tool == _selectTool && clearSelection)
             _session.ClearSelection(); // Picking Select (button or V) starts from a clean selection.
         UpdateToolbar();
         UpdateStylePanel();
@@ -377,7 +382,7 @@ internal sealed class EditorWindow : Window
 
     private void WireToolbar()
     {
-        _toolbar.ToolClicked += SetTool;
+        _toolbar.ToolClicked += tool => SetTool(tool);
         _toolbar.FadeToggled += ToggleFade;
         _toolbar.FadeAmountChanged += amount => SetFade(_session.Scene.Fade with { Enabled = true, Intensity = amount }, mergeKey: "fade-slider");
         _toolbar.FadeGrayscaleChanged += gray => SetFade(_session.Scene.Fade with { Enabled = true, Grayscale = gray });

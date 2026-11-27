@@ -12,6 +12,9 @@ public sealed record ArrowShape(Guid Id, ShapeStyle Style, PointD Start, PointD 
     /// <summary>Head width as a fraction of its length.</summary>
     private const double HeadWidthRatio = 0.8;
 
+    /// <summary>Depth of the open "V" relative to <see cref="HeadLength"/>; its wings are then ≈0.85 of it.</summary>
+    private const double OpenHeadLengthRatio = 0.6;
+
     /// <summary>A straight arrow from a drag; with <paramref name="constrain"/> the angle snaps to 15°.</summary>
     public static ArrowShape FromDrag(ShapeStyle style, PointD start, PointD end, bool constrain)
     {
@@ -123,8 +126,10 @@ public sealed record ArrowShape(Guid Id, ShapeStyle Style, PointD Start, PointD 
 
     private (PointD Tip, PointD Left, PointD Right) HeadTriangle(PointD tip, PointD direction)
     {
-        double length = HeadLength;
-        double half = length * HeadWidthRatio / 2;
+        // Filled: a slim triangle. Open: a blunter "V" with a 90° tip (each wing at 45°), a bit shorter.
+        bool open = Style.Head == ArrowHead.Open;
+        double length = open ? HeadLength * OpenHeadLengthRatio : HeadLength;
+        double half = open ? length : length * HeadWidthRatio / 2;
         var normal = new PointD(-direction.Y, direction.X);
         var baseCenter = tip - direction * length;
         return (tip, baseCenter + normal * half, baseCenter - normal * half);

@@ -153,3 +153,23 @@ public class ArrowShapeTests
         Assert.Null(r.Strokes[3].Pen.Dashes);
     }
 }
+
+public class OpenArrowHeadTests
+{
+    [Fact]
+    public void Open_head_has_a_right_angle_tip()
+    {
+        var style = new ShapeStyle(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite, ArrowHead.Open);
+        var arrow = ArrowShape.FromDrag(style, new PointD(0, 0), new PointD(100, 0), constrain: false);
+        var figure = arrow.Parts[1].Path.Figures[0];
+        var left = figure.Start;               // wing end
+        var tip = figure.Segments[0].To;
+        var right = figure.Segments[1].To;     // other wing end
+        var a = left - tip;
+        var b = right - tip;
+        double cos = (a.X * b.X + a.Y * b.Y) / (a.Length * b.Length);
+        Assert.Equal(0, cos, 9);               // 90°
+        Assert.Equal(new PointD(100, 0), tip);
+        Assert.Equal(100 - 16 * 0.6, left.X, 9);
+    }
+}

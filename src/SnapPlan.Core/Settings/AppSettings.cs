@@ -53,6 +53,9 @@ public sealed record AppSettings
 
     public double FillOpacity { get; init; } = ShapeStyle.DefaultFillOpacity;
 
+    /// <summary>Sketch (hand-drawn) look for new captures.</summary>
+    public bool Sketch { get; init; }
+
     public bool FadeGrayscale { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -80,7 +83,8 @@ public sealed record AppSettings
             TextPlate,
             Enum.TryParse<Model.LeaderEnd>(LeaderEnd, ignoreCase: true, out var end) && Enum.IsDefined(end) ? end : d.LeaderEnd,
             Enum.TryParse<FillKind>(Fill, ignoreCase: true, out var fill) && Enum.IsDefined(fill) ? fill : d.Fill,
-            double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : d.FillOpacity);
+            double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : d.FillOpacity,
+            Sketch);
     }
 
     public AppSettings WithPreferences(EditorPreferences p) => this with
@@ -101,6 +105,7 @@ public sealed record AppSettings
         LeaderEnd = p.LeaderEnd.ToString(),
         Fill = p.Fill.ToString(),
         FillOpacity = Math.Round(p.FillOpacity, 2),
+        Sketch = p.Sketch,
     };
 
     private static Color32 ParseColor(string? text, Color32 fallback)

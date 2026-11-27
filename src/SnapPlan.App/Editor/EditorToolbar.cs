@@ -17,6 +17,7 @@ internal sealed class EditorToolbar
 
     private readonly Dictionary<ITool, ToggleButton> _toolButtons = [];
     private readonly ToggleButton _fade;
+    private readonly ToggleButton _sketch;
     private readonly Slider _fadeAmount;
     private readonly TextBlock _fadeLabel = new() { MinWidth = 36, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grayscale;
@@ -39,9 +40,9 @@ internal sealed class EditorToolbar
         }
         panel.Children.Add(Chrome.Separator());
 
-        var sketch = Chrome.IconToggle(Icons.Sketch, Strings.ToggleSketch + Strings.ComingSoon);
-        sketch.IsEnabled = false;
-        panel.Children.Add(sketch);
+        _sketch = Chrome.IconToggle(Icons.Sketch, Strings.ToggleSketch);
+        _sketch.Click += (_, _) => SketchToggled?.Invoke();
+        panel.Children.Add(_sketch);
 
         // Fade ▾ : on/off, flyout with amount and grayscale.
         _fade = Chrome.IconToggle(Icons.Fade, Strings.ToggleFade);
@@ -104,6 +105,7 @@ internal sealed class EditorToolbar
     public Border View { get; }
 
     public event Action<ITool>? ToolClicked;
+    public event Action? SketchToggled;
     public event Action? FadeToggled;
 
     /// <summary>Fade amount 0–0.8 while the slider moves.</summary>
@@ -114,12 +116,13 @@ internal sealed class EditorToolbar
     public event Action? CopyClicked;
 
     /// <summary>Reflects the active tool and the scene's fade state.</summary>
-    public void Update(ITool? activeTool, FadeSettings fade)
+    public void Update(ITool? activeTool, FadeSettings fade, bool sketch)
     {
         _updating = true;
         foreach (var (tool, button) in _toolButtons)
             button.IsChecked = tool == activeTool;
         _fade.IsChecked = fade.Enabled;
+        _sketch.IsChecked = sketch;
         if (!_fadeAmount.IsMouseCaptureWithin)
             _fadeAmount.Value = Math.Round(fade.Intensity * 100);
         _fadeLabel.Text = $"{_fadeAmount.Value:0}%";

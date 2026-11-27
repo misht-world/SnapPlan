@@ -32,34 +32,45 @@ public static class SceneRenderer
 
         // Fill of closed shapes first (SPEC §3.4): semi-transparent solid or ANSI31 hatch; no halo on fills.
         if (shape.IsFilled)
-            DrawFill(scene, renderer, shape.FillRegion!, style);
+            DrawFill(scene, renderer, shape.FillRegion!, style, shape.SketchSeed);
 
         // Halo right under its own shape (SPEC §4), so overlapping marks stay separated. Always solid,
         // and around filled parts too (the arrowhead is outlined, its inside is covered by the fill).
         // Text halo is drawn by the renderer from the glyphs (see TextPart).
+        // Lines as drawn: sketched (same wobble for the halo and the stroke) or exact. Fills keep the exact path.
+        var lines = new PathGeometry[parts.Count];
+        for (int i = 0; i < parts.Count; i++)
+        {
+            var part = parts[i];
+            bool stroked = part is StrokePart || (part is FillPart f && f.Outlined);
+            lines[i] = stroked && scene.Sketch
+                ? Sketch.Apply(part.Path, unchecked(shape.SketchSeed + i * 7919), style.Width, scene.DpiScale)
+                : part.Path;
+        }
+
         bool halo = Scene.HasHalo(shape);
         if (halo)
         {
             var haloPen = HaloPenFor(style, scene);
-            foreach (var part in parts)
+            for (int i = 0; i < parts.Count; i++)
             {
-                if (part.TakesHalo && part is not TextPart)
-                    renderer.StrokePath(part.Path, haloPen);
+                if (parts[i].TakesHalo && parts[i] is not TextPart)
+                    renderer.StrokePath(lines[i], haloPen);
             }
         }
 
         var solid = new Pen(style.Color, style.Width);
-        foreach (var part in parts)
+        for (int i = 0; i < parts.Count; i++)
         {
-            switch (part)
+            switch (parts[i])
             {
                 case FillPart fill:
                     renderer.FillPath(fill.Path, fill.Color ?? style.Color);
                     if (fill.Outlined)
-                        renderer.StrokePath(fill.Path, solid);
+                        renderer.StrokePath(lines[i], solid);
                     break;
                 case StrokePart stroke:
-                    renderer.StrokePath(stroke.Path, stroke.CanDash ? PenFor(style) : solid);
+                    renderer.StrokePath(lines[i], stroke.CanDash ? PenFor(style) : solid);
                     break;
                 case TextPart text:
                     renderer.DrawText(text.Text, text.Origin, text.FontFamily, text.FontSize, style.Color,
@@ -69,7 +80,7 @@ public static class SceneRenderer
         }
     }
 
-    private static void DrawFill(Scene scene, IRenderer renderer, IReadOnlyList<PointD> region, ShapeStyle style)
+    private static void DrawFill(Scene scene, IRenderer renderer, IReadOnlyList<PointD> region, ShapeStyle style, int seed)
     {
         if (style.Fill == FillKind.Solid)
         {
@@ -82,7 +93,11 @@ public static class SceneRenderer
         if (lines.Count == 0)
             return;
         var figures = lines.Select(l => new PathFigure(l.From, [new LineSegment(l.To)], Closed: false)).ToList();
-        renderer.StrokePath(new PathGeometry(figures), new Pen(style.Color, Math.Max(1, scene.DpiScale)));
+        double width = Math.Max(1, scene.DpiScale);
+        var hatch = new PathGeometry(figures);
+        if (scene.Sketch)
+            hatch = Sketch.Apply(hatch, unchecked(seed - 104729), width, scene.DpiScale, strokes: 1); // single strokes, or it gets too dense
+        renderer.StrokePath(hatch, new Pen(style.Color, width));
     }
 
     public static Pen PenFor(ShapeStyle style) => new(style.Color, style.Width, style.DashPattern);

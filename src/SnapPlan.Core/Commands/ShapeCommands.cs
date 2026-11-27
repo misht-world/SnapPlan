@@ -131,3 +131,17 @@ public sealed class SetFadeCommand : ISceneCommand
             ? new SetFadeCommand(f.Value, MergeKey, _previous)
             : null;
 }
+
+/// <summary>Turns the sketch look on or off for the whole scene.</summary>
+public sealed class SetSketchCommand(bool value) : ISceneCommand
+{
+    private bool _previous;
+
+    public void Do(Scene scene)
+    {
+        _previous = scene.Sketch;
+        scene.Sketch = value;
+    }
+
+    public void Undo(Scene scene) => scene.Sketch = _previous;
+}

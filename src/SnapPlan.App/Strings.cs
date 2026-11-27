@@ -49,7 +49,7 @@ internal static class Strings
     public const string ToolText = "Text (T)";
     public const string ToolRectangle = "Rectangle (R)";
     public const string ToolEllipse = "Ellipse (E)";
-    public const string ToggleSketch = "Sketch — hand-drawn lines";
+    public const string ToggleSketch = "Sketch — hand-drawn look for all marks";
     public const string ToggleFade = "Fade the screenshot (B)";
     public const string ComingSoon = " — coming soon";
     public const string Undo = "Undo (Ctrl+Z)";

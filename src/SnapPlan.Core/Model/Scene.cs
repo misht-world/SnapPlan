@@ -11,7 +11,8 @@ public sealed class Scene(
     int imageHeight,
     double dpiScale,
     CanvasBackground background = CanvasBackground.White,
-    FadeSettings? fade = null)
+    FadeSettings? fade = null,
+    bool sketch = false)
 {
     /// <summary>Gap between the outermost shape and the canvas edge when the canvas grows (SPEC §4б).</summary>
     public const double CanvasMargin = 10;
@@ -33,6 +34,9 @@ public sealed class Scene(
 
     public FadeSettings Fade { get; internal set; } = (fade ?? FadeSettings.Default).Normalized();
 
+    /// <summary>Hand-drawn look for every line (SPEC §4, "Набросок"): a scene-wide switch, undoable.</summary>
+    public bool Sketch { get; internal set; } = sketch;
+
     /// <summary>Halo width on each side of a stroke, in pixels of this scene.</summary>
     public double HaloWidth => ShapeStyle.HaloWidthDip * DpiScale;
 
@@ -43,7 +47,12 @@ public sealed class Scene(
     public static bool HasHalo(Shape shape) => shape.Style.Halo;
 
     /// <summary>Everything drawn for a shape, including its halo.</summary>
-    public RectD OuterBounds(Shape shape) => HasHalo(shape) ? shape.VisualBounds.Inflate(HaloWidth) : shape.VisualBounds;
+    public RectD OuterBounds(Shape shape)
+    {
+        var bounds = HasHalo(shape) ? shape.VisualBounds.Inflate(HaloWidth) : shape.VisualBounds;
+        // Sketched lines wobble and overshoot a little past the exact outline.
+        return Sketch ? bounds.Inflate(2 * Geometry.Sketch.Amplitude(shape.Style.Width, DpiScale)) : bounds;
+    }
 
     /// <summary>Raised after any change made through a command.</summary>
     public event Action? Changed;

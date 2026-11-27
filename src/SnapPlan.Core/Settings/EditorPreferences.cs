@@ -23,7 +23,8 @@ public sealed record EditorPreferences(
     bool Plate = true,
     LeaderEnd LeaderEnd = LeaderEnd.Dot,
     FillKind Fill = FillKind.None,
-    double FillOpacity = ShapeStyle.DefaultFillOpacity)
+    double FillOpacity = ShapeStyle.DefaultFillOpacity,
+    bool Sketch = false)
 {
     public static EditorPreferences Default { get; } = new(
         CanvasBackground.White, ShapeStyle.DefaultColor, ShapeStyle.DefaultWidthDip, Dashed: false,

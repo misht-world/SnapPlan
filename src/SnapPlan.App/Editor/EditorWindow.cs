@@ -60,7 +60,7 @@ internal sealed class EditorWindow : Window
         double dpi = area.Monitor.DpiScale;
         _placement = EditorLayout.Place(area.ScreenRect, area.Monitor.WorkArea, dpi);
 
-        var scene = new Scene(area.Image.PixelWidth, area.Image.PixelHeight, dpi, preferences.Background, preferences.InitialFade);
+        var scene = new Scene(area.Image.PixelWidth, area.Image.PixelHeight, dpi, preferences.Background, preferences.InitialFade, preferences.Sketch);
         _session = new EditorSession(scene, area.Image) { CurrentStyle = preferences.StyleFor(dpi) };
         _canvas = new CanvasView(_session, _view) { Pasteboard = new SolidColorBrush(SystemTheme.IsDark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4)) };
 
@@ -331,6 +331,14 @@ internal sealed class EditorWindow : Window
         ApplyStyle(s => s with { Halo = on });
     }
 
+    /// <summary>Sketch look on/off for the whole scene (undoable); remembered for the next captures.</summary>
+    private void ToggleSketch()
+    {
+        bool on = !_session.Scene.Sketch;
+        _session.Execute(new SetSketchCommand(on));
+        Remember(_preferences with { Sketch = on });
+    }
+
     private void ToggleFade() => SetFade(_session.Scene.Fade with { Enabled = !_session.Scene.Fade.Enabled });
 
     private void SetFade(FadeSettings fade, string? mergeKey = null)
@@ -410,6 +418,7 @@ internal sealed class EditorWindow : Window
     private void WireToolbar()
     {
         _toolbar.ToolClicked += tool => SetTool(tool);
+        _toolbar.SketchToggled += ToggleSketch;
         _toolbar.FadeToggled += ToggleFade;
         _toolbar.FadeAmountChanged += amount => SetFade(_session.Scene.Fade with { Enabled = true, Intensity = amount }, mergeKey: "fade-slider");
         _toolbar.FadeGrayscaleChanged += gray => SetFade(_session.Scene.Fade with { Enabled = true, Grayscale = gray });
@@ -445,7 +454,7 @@ internal sealed class EditorWindow : Window
         UpdateToolbar();
     }
 
-    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Fade);
+    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Fade, _session.Scene.Sketch);
 
     /// <summary>
     /// Shows the style panel under the selection (above it when there is no room), or docked under the

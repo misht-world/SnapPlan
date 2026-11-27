@@ -108,7 +108,7 @@ internal sealed class EditorWindow : Window
         MinWidth = EditorLayout.MinClientWidth + 16;
         MinHeight = EditorLayout.MinClientHeight + EditorLayout.TitleBar + 8;
         Title = Strings.EditorTitle(scene.ImageWidth, scene.ImageHeight);
-        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico"));
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/SnapPlan;component/Assets/app.ico"));
 
         _overlay.Children.Add(_flash);
         _overlay.Children.Add(_style.View);

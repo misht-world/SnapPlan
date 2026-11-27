@@ -4,6 +4,16 @@
 
 Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Telegram, Outlook, Paint…
 
+![The SnapPlan editor: floating toolbar, style panel for the selected leader](docs/images/editor-light.png)
+
+*The editor opens right over the area you selected: floating toolbar on top, style panel next to the selected mark, zoom and canvas background in the corners.*
+
+![The editor in the dark theme, sketch mode on, arrow selected](docs/images/editor-dark.png)
+
+*Dark theme follows Windows. Sketch mode on, the curved arrow selected (its round middle handle bends it).*
+
+### What gets copied
+
 ![Marks: revision cloud, curved arrow, leader, hatch, fill, text](docs/images/marks.png)
 
 *Revision cloud, curved arrow, leader past the edge (the canvas grows with a dot grid), ANSI31 hatch, semi-transparent fill and a text label — exported exactly as Ctrl+C puts it on the clipboard.*

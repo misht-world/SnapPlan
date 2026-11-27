@@ -15,10 +15,10 @@ namespace SnapPlan.Samples;
 /// Renders the README pictures: a synthetic "cadastral plan" screenshot with SnapPlan marks, exported by the same
 /// code path as Ctrl+C. Usage: dotnet run --project tools/SnapPlan.Samples [output folder] (default docs/images).
 /// </summary>
-internal static class Program
+internal static partial class Program
 {
-    private const int Width = 900;
-    private const int Height = 520;
+    public const int Width = 900;
+    public const int Height = 520;
 
     [STAThread]
     private static void Main(string[] args)
@@ -29,12 +29,22 @@ internal static class Program
 
         Save(BuildScene(sketch: false, CanvasBackground.DotGrid, fade: true), background, Path.Combine(output, "marks.png"));
         Save(BuildScene(sketch: true, CanvasBackground.LineGrid, fade: false), background, Path.Combine(output, "sketch.png"));
+
+        // The real editor window (toolbar, style panel, chips), rendered offscreen in both themes.
+        EditorSnapshot.Render(Path.Combine(output, "editor-light.png"), dark: false, background, BuildShapes(), select: s => s is LeaderShape);
+        EditorSnapshot.Render(Path.Combine(output, "editor-dark.png"), dark: true, background, BuildShapes(), select: s => s is ArrowShape, sketch: true);
         Console.WriteLine($"Written to {Path.GetFullPath(output)}");
     }
 
     private static Scene BuildScene(bool sketch, CanvasBackground canvas, bool fade)
     {
         var scene = new Scene(Width, Height, 1.0, canvas, new FadeSettings(fade, 0.35, false), sketch);
+        new UndoStack(scene).Execute(new AddShapesCommand(BuildShapes()));
+        return scene;
+    }
+
+    public static Shape[] BuildShapes()
+    {
         var measurer = WpfTextMeasurer.Instance;
         var red = ShapeStyle.Default(1) with { Width = 3 };
         var blue = red with { Color = Color32.FromHex("#2563EB") };
@@ -57,8 +67,7 @@ internal static class Program
             // A plain label.
             TextShape.Create(blue with { FontSize = 16 }, new PointD(600, 40), "Access road — 6 m", measurer),
         ];
-        new UndoStack(scene).Execute(new AddShapesCommand(shapes));
-        return scene;
+        return shapes;
     }
 
     private static void Save(Scene scene, BitmapSource background, string path)
@@ -72,7 +81,7 @@ internal static class Program
     }
 
     /// <summary>A made-up plan: parcels, roads, buildings and parcel numbers (no real data).</summary>
-    private static BitmapSource PlanBackground()
+    public static BitmapSource PlanBackground()
     {
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())

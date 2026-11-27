@@ -79,7 +79,7 @@ internal sealed class TrayIcon : IDisposable
 
     private static System.Drawing.Icon LoadIcon()
     {
-        var resource = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"))
+        var resource = Application.GetResourceStream(new Uri("pack://application:,,,/SnapPlan;component/Assets/app.ico"))
             ?? throw new InvalidOperationException("Tray icon resource is missing.");
         using var stream = resource.Stream;
         int size = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXSMICON);

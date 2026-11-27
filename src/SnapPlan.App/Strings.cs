@@ -6,8 +6,7 @@ internal static class Strings
     public const string AppName = "SnapPlan";
 
     public const string MenuCapture = "Capture";
-    public const string MenuOpenSettings = "Open settings";
-    public const string MenuReloadSettings = "Reload settings";
+    public const string MenuSettings = "Settings…";
     public const string MenuExit = "Exit";
     public const string MenuStartWithWindows = "Start with Windows";
     public const string AutostartFailed = "Could not change \"Start with Windows\". See the log for details.";
@@ -19,17 +18,31 @@ internal static class Strings
     public const string CopyFailed = "Could not copy the image to the clipboard. Another app may be holding it.";
 
     public static string HotkeyInUse(string hotkey) =>
-        $"{hotkey} is already used by another app. Change \"hotkey\" in settings, then choose Reload settings.";
+        $"{hotkey} is already used by another app. Choose another one in Settings.";
 
     public static string HotkeyInvalid(string text, string fallback) =>
         $"Hotkey \"{text}\" in settings is not valid. Using {fallback}.";
 
-    public static string HotkeyReloaded(string hotkey) => $"Settings reloaded. Hotkey: {hotkey}";
 
     public const string SettingsRecovered =
         "Settings file was damaged. A copy was saved as settings.bad.json and defaults were restored.";
 
     public const string SettingsUnreadable = "Could not read settings. Using defaults.";
+
+    // --- Settings window ---
+    public const string SettingsTitle = "SnapPlan Settings";
+    public const string CaptureHotkey = "Capture hotkey";
+    public const string HotkeyBoxTip = "Click here, then press the new key combination";
+    public const string HotkeyPrompt = "Press the new key combination (Esc to keep the current one).";
+    public const string HotkeyNotAllowed = "Use Ctrl, Alt, Shift or Win with a letter, digit or F-key (PrintScreen and F13–F24 also work alone).";
+    public static string HotkeySaved(string hotkey) => $"Saved. Capture with {hotkey}.";
+    public const string General = "General";
+    public const string ResetStyles = "Reset remembered styles";
+    public const string ResetStylesHint = "Colour, line width, fonts, halo, fill, arrowheads, fade, sketch and canvas background go back to their defaults.";
+    public const string ResetDone = "Done.";
+    public const string Files = "Files";
+    public const string OpenLogFolder = "Open log folder";
+    public const string OpenSettingsFile = "Open settings folder (settings.json, for advanced edits)";
 
     // --- Editor ---
     public static string EditorTitle(int width, int height) => $"SnapPlan — {width} × {height}";

@@ -12,7 +12,7 @@ internal sealed class TrayIcon : IDisposable
     private readonly TaskbarIcon _icon;
     private readonly System.Drawing.Icon _iconImage;
 
-    public TrayIcon(Action capture, Action openSettings, Action reloadSettings, Action exit)
+    public TrayIcon(Action capture, Action openSettings, Action exit)
     {
         _iconImage = LoadIcon();
         _icon = new TaskbarIcon
@@ -26,8 +26,7 @@ internal sealed class TrayIcon : IDisposable
                 {
                     MenuItem(Strings.MenuCapture, capture, bold: true),
                     new Separator(),
-                    MenuItem(Strings.MenuOpenSettings, openSettings),
-                    MenuItem(Strings.MenuReloadSettings, reloadSettings),
+                    MenuItem(Strings.MenuSettings, openSettings),
                     AutostartItem(),
                     new Separator(),
                     MenuItem(Strings.MenuExit, exit),

@@ -1,8 +1,8 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using SnapPlan.App.Editor;
 using SnapPlan.App.Infrastructure;
 using SnapPlan.App.Overlay;
+using SnapPlan.App.Settings;
 using SnapPlan.App.Tray;
 using SnapPlan.Core.Input;
 using SnapPlan.Core.Settings;
@@ -17,7 +17,7 @@ internal enum CaptureSource
 }
 
 /// <summary>Wires settings, hotkey, tray, overlays and editors together. Lives for the whole app lifetime on the UI thread.</summary>
-internal sealed class AppController(Action exit) : IDisposable
+internal sealed class AppController(Action exit) : IDisposable, ISettingsHost
 {
     /// <summary>Lets the tray menu fade out before the screen is captured.</summary>
     private static readonly TimeSpan TrayMenuCloseDelay = TimeSpan.FromMilliseconds(250);
@@ -28,13 +28,14 @@ internal sealed class AppController(Action exit) : IDisposable
     private OverlayController? _overlays;
     private EditorManager? _editors;
     private AppSettings _settings = new();
+    private Hotkey _currentHotkey = Hotkey.Default;
+    private SettingsWindow? _settingsWindow;
 
     public void Start()
     {
         _tray = new TrayIcon(
             capture: () => RequestCapture(CaptureSource.TrayMenu),
-            openSettings: OpenSettings,
-            reloadSettings: () => ApplySettings(isReload: true),
+            openSettings: ShowSettings,
             exit: Exit);
 
         _editors = new EditorManager(
@@ -49,7 +50,7 @@ internal sealed class AppController(Action exit) : IDisposable
         _hotkey = new HotkeyManager();
         _hotkey.Pressed += () => RequestCapture(CaptureSource.Hotkey);
 
-        ApplySettings(isReload: false);
+        ApplySettings();
     }
 
     public async void RequestCapture(CaptureSource source)
@@ -77,15 +78,7 @@ internal sealed class AppController(Action exit) : IDisposable
         var updated = _settings.WithPreferences(preferences);
         if (updated == _settings)
             return;
-        _settings = updated;
-        try
-        {
-            _store.Save(_settings);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.Error("Could not save settings", ex);
-        }
+        Save(updated);
     }
 
     public void Dispose()
@@ -95,7 +88,7 @@ internal sealed class AppController(Action exit) : IDisposable
         _tray?.Dispose();
     }
 
-    private void ApplySettings(bool isReload)
+    private void ApplySettings()
     {
         var settings = LoadSettings();
         _settings = settings;
@@ -106,12 +99,66 @@ internal sealed class AppController(Action exit) : IDisposable
             _tray!.ShowWarning(Strings.HotkeyInvalid(settings.Hotkey, hotkey.Value.ToString()));
         }
 
+        _currentHotkey = hotkey.Value;
         var text = hotkey.Value.ToString();
         _tray!.SetToolTip(Strings.TrayToolTip(text));
         if (!_hotkey!.Register(hotkey.Value))
             _tray.ShowWarning(Strings.HotkeyInUse(text));
-        else if (isReload)
-            _tray.ShowInfo(Strings.HotkeyReloaded(text));
+    }
+
+    // ---------- Settings window (ISettingsHost) ----------
+
+    private void ShowSettings()
+    {
+        if (_settingsWindow is { IsLoaded: true })
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+        _settingsWindow = new SettingsWindow(this);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
+
+    public Hotkey CurrentHotkey => _currentHotkey;
+
+    public string SettingsFile => _store.FilePath;
+
+    public bool TrySetHotkey(Hotkey hotkey)
+    {
+        if (!_hotkey!.Register(hotkey))
+        {
+            _hotkey.Register(_currentHotkey); // keep the old one working
+            return false;
+        }
+        _currentHotkey = hotkey;
+        _tray!.SetToolTip(Strings.TrayToolTip(hotkey.ToString()));
+        Save(_settings with { Hotkey = hotkey.ToString() });
+        return true;
+    }
+
+    public void SuspendHotkey(bool suspended)
+    {
+        if (suspended)
+            _hotkey!.Unregister();
+        else
+            _hotkey!.Register(_currentHotkey);
+    }
+
+    public void ResetRememberedStyles() => Save(new AppSettings { Hotkey = _settings.Hotkey });
+
+    private void Save(AppSettings settings)
+    {
+        _settings = settings;
+        try
+        {
+            _store.Save(_settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Could not save settings", ex);
+        }
     }
 
     private AppSettings LoadSettings()
@@ -129,21 +176,6 @@ internal sealed class AppController(Action exit) : IDisposable
             Log.Error("Could not load settings", ex);
             _tray!.ShowWarning(Strings.SettingsUnreadable);
             return new AppSettings();
-        }
-    }
-
-    private void OpenSettings()
-    {
-        try
-        {
-            if (!File.Exists(_store.FilePath))
-                _store.Save(new AppSettings());
-            Process.Start(new ProcessStartInfo(_store.FilePath) { UseShellExecute = true });
-        }
-        catch (Win32Exception)
-        {
-            // No app is associated with .json: fall back to Notepad.
-            Process.Start(new ProcessStartInfo("notepad.exe", $"\"{_store.FilePath}\"") { UseShellExecute = true });
         }
     }
 }

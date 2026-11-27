@@ -4,7 +4,13 @@
 
 Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Telegram, Outlook, Paint…
 
-<!-- Screenshots: docs/images/editor.png, docs/images/marks.png -->
+![Marks: revision cloud, curved arrow, leader, hatch, fill, text](docs/images/marks.png)
+
+*Revision cloud, curved arrow, leader past the edge (the canvas grows with a dot grid), ANSI31 hatch, semi-transparent fill and a text label — exported exactly as Ctrl+C puts it on the clipboard.*
+
+![The same marks in sketch mode](docs/images/sketch.png)
+
+*The same marks in sketch mode, canvas with a line grid.*
 
 ## Features
 
@@ -24,7 +30,7 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
 
 ## Install
 
-Download `SnapPlan.exe` from [Releases](https://github.com/misht-world/SnapPlan/releases) and run it — it is a single self-contained file, nothing to install. SnapPlan lives in the tray; right-click the icon for **Start with Windows**, settings and Exit.
+Download `SnapPlan.exe` from [Releases](https://github.com/misht-world/SnapPlan/releases) and run it — it is a single self-contained file, nothing to install. SnapPlan lives in the tray; right-click the icon for **Settings…** (hotkey, start with Windows, reset styles), **Start with Windows** and **Exit**.
 
 The exe is not code-signed yet, so Windows SmartScreen may say "unknown publisher": choose **More info → Run anyway**.
 
@@ -32,7 +38,7 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 
 | Key | Action |
 |---|---|
-| Ctrl+Shift+W | Capture (configurable in settings.json) |
+| Ctrl+Shift+W | Capture (change it in Settings) |
 | V | Select / move (picking it clears the selection) |
 | A · L · C · F · T · R · E | Arrow · Leader · Cloud · Filled outline · Text · Rectangle · Ellipse |
 | Shift | Square / circle / rectangular cloud and outline; 15° steps for arrows |
@@ -51,7 +57,9 @@ Text: Enter = new line, Ctrl+Enter / Esc / click elsewhere = done, double-click 
 
 ## Settings
 
-Kept deliberately minimal. `%APPDATA%\SnapPlan\settings.json` (tray menu → Open settings) holds the hotkey and the choices the editor remembers by itself. Logs: `%LOCALAPPDATA%\SnapPlan\logs`.
+Kept deliberately minimal: tray menu → **Settings…** lets you press a new capture hotkey, start SnapPlan with Windows and reset remembered styles.
+
+Screenshots are never written to disk: they live in memory while the editor is open and leave only through the clipboard. The editor's remembered choices are in `%APPDATA%\SnapPlan\settings.json`; logs (text only, kept 7 days) in `%LOCALAPPDATA%\SnapPlan\logs`.
 
 ## Build
 
@@ -64,7 +72,7 @@ dotnet run --project src/SnapPlan.App
 dotnet publish src/SnapPlan.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-Releases are built by GitHub Actions when a `v*` tag is pushed.
+Releases are built by GitHub Actions when a `v*` tag is pushed. The README images are rendered by `dotnet run --project tools/SnapPlan.Samples` (no UI needed).
 
 `SnapPlan.Core` (model, geometry, commands — no WPF) is fully unit-tested; `SnapPlan.App` is the WPF front end. See [SPEC.md](SPEC.md) (in Russian) for the full specification.
 

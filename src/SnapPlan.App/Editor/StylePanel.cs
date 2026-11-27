@@ -124,15 +124,15 @@ internal sealed class StylePanel
 
         // Fill.
         Group(row, StyleKinds.Fill, Chrome.Separator(20));
+        // Two toggles: solid or hatch; with neither pressed the shape has no fill.
         foreach (var (fill, icon, tip) in new[]
         {
-            (FillKind.None, Icons.FillNone, Strings.FillNone),
             (FillKind.Solid, Icons.FillSolid, Strings.FillSolid),
             (FillKind.Hatch, Icons.FillHatch, Strings.FillHatch),
         })
         {
             var button = IconToggle(icon, tip);
-            button.Click += (_, _) => FillPicked?.Invoke(fill);
+            button.Click += (_, _) => FillPicked?.Invoke(button.IsChecked == true ? fill : FillKind.None);
             _fills[fill] = button;
             Group(row, StyleKinds.Fill, button);
         }

@@ -70,7 +70,6 @@ internal static class Strings
     public const string BothEnds = "Arrowheads at both ends";
     public const string LeaderDot = "Dot at the anchor";
     public const string LeaderArrow = "Arrow at the anchor";
-    public const string FillNone = "No fill";
     public const string FillSolid = "Semi-transparent fill";
     public const string FillHatch = "ANSI31 hatch";
     public const string FillOpacity = "Fill opacity";

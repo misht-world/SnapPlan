@@ -40,6 +40,7 @@ internal sealed class EditorWindow : Window
     private readonly Canvas _overlay = new();
     private readonly Dictionary<Key, ITool> _tools;
     private readonly ITool _selectTool;
+    private readonly ITool _arrowTool;
     private readonly Dictionary<CanvasBackground, ToggleButton> _backgroundButtons = [];
     private readonly Rectangle _flash = new() { Fill = Brushes.White, Opacity = 0, IsHitTestVisible = false };
     private readonly TextBlock _zoomLabel = new() { MinWidth = 44, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -64,13 +65,15 @@ internal sealed class EditorWindow : Window
 
         var select = new SelectTool(_session, _view);
         var rectangle = new RectangleTool(_session, _view);
+        var arrow = new ArrowTool(_session, _view);
         _selectTool = select;
-        _tools = new() { [Key.V] = select, [Key.R] = rectangle };
+        _arrowTool = arrow;
+        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow };
 
         _toolbar = new EditorToolbar(
         [
             new(Icons.Select, Strings.ToolSelect, select),
-            new(Icons.Arrow, Strings.ToolArrow, null),
+            new(Icons.Arrow, Strings.ToolArrow, arrow),
             new(Icons.Leader, Strings.ToolLeader, null),
             new(Icons.Cloud, Strings.ToolCloud, null),
             new(Icons.Fill, Strings.ToolFill, null),
@@ -390,6 +393,8 @@ internal sealed class EditorWindow : Window
         _style.DashedToggled += dashed => ApplyStyle(s => s with { Dashed = dashed });
         _style.HaloToggled += on => ApplyStyle(s => s with { Halo = on });
         _style.HaloColorPicked += color => ApplyStyle(s => s with { Halo = true, HaloColor = color });
+        _style.HeadPicked += head => ApplyStyle(s => s with { Head = head });
+        _style.BothEndsToggled += both => ApplyStyle(s => s with { BothEnds = both });
         _style.DeleteClicked += DeleteSelection;
     }
 
@@ -419,13 +424,14 @@ internal sealed class EditorWindow : Window
         var selected = _session.SelectedShapes;
         if (selected.Count > 0)
         {
-            _style.Show(selected[0].Style, _session.Scene.DpiScale, forSelection: true);
+            var shown = selected.FirstOrDefault(s => s is ArrowShape) ?? selected[0];
+            _style.Show(shown.Style, _session.Scene.DpiScale, forSelection: true, forArrow: selected.Any(s => s is ArrowShape));
             var bounds = selected.Select(_session.Scene.OuterBounds).Aggregate((a, b) => a.Union(b));
             PlaceStylePanel(_view.ToView(bounds));
         }
         else if (_canvas.Tool != _selectTool)
         {
-            _style.Show(_session.CurrentStyle, _session.Scene.DpiScale, forSelection: false);
+            _style.Show(_session.CurrentStyle, _session.Scene.DpiScale, forSelection: false, forArrow: _canvas.Tool == _arrowTool);
             PlaceStylePanel(null);
         }
         else
@@ -437,7 +443,8 @@ internal sealed class EditorWindow : Window
     private void PlaceStylePanel(Rect? anchor)
     {
         var panel = _style.View;
-        panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        panel.MaxWidth = Math.Max(200, _canvas.ActualWidth - 16);
+        panel.Measure(new Size(panel.MaxWidth, double.PositiveInfinity));
         var size = panel.DesiredSize;
         double width = _canvas.ActualWidth, height = _canvas.ActualHeight;
         double toolbarBottom = _toolbar.View.ActualHeight + _toolbar.View.Margin.Top;

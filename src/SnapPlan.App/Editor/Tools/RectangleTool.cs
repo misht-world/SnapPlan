@@ -18,7 +18,7 @@ internal sealed class RectangleTool(EditorSession session, ViewTransform view) :
 
     public Cursor CursorAt(PointD p) => Cursors.Cross;
 
-    public void PointerDown(PointD p, ModifierKeys modifiers)
+    public void PointerDown(PointD p, ModifierKeys modifiers, int clickCount)
     {
         _start = p;
         _down = true;

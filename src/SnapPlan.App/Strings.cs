@@ -64,6 +64,10 @@ internal static class Strings
     public const string FadeAmount = "Fade amount";
     public const string Grayscale = "Grayscale";
     public const string Dashed = "Dashed line";
+    public const string HeadFilled = "Filled arrowhead";
+    public const string HeadOpen = "Open arrowhead";
+    public const string HeadNone = "No arrowhead";
+    public const string BothEnds = "Arrowheads at both ends";
     public const string Delete = "Delete (Del)";
 
     public static string LineWidth(double dip) => $"{dip:0.#} px line";

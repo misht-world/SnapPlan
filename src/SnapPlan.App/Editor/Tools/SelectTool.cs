@@ -44,8 +44,16 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
         return session.HitTest(p, Tolerance) is not null ? Cursors.SizeAll : Cursors.Arrow;
     }
 
-    public void PointerDown(PointD p, ModifierKeys modifiers)
+    public void PointerDown(PointD p, ModifierKeys modifiers, int clickCount)
     {
+        // Double click on an arrow's bend handle straightens it.
+        if (clickCount == 2 && HandleAt(p) is (ArrowShape arrow, 1))
+        {
+            session.Execute(new ReplaceShapesCommand([arrow], [arrow.Straightened()]));
+            _mode = Mode.Idle;
+            return;
+        }
+
         _start = _current = p;
         _moved = false;
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);

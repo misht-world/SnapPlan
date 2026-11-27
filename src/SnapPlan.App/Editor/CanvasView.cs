@@ -96,10 +96,15 @@ internal sealed class CanvasView : FrameworkElement
         }
         if (selected.Count != 1)
             return;
-        foreach (var h in selected[0].Handles)
+        var shape = selected[0];
+        var handles = shape.Handles;
+        for (int i = 0; i < handles.Count; i++)
         {
-            var c = View.ToView(h);
-            dc.DrawRectangle(Brushes.White, HandlePen, new Rect(c.X - HandleSizeDip / 2, c.Y - HandleSizeDip / 2, HandleSizeDip, HandleSizeDip));
+            var c = View.ToView(handles[i]);
+            if (shape is SnapPlan.Core.Model.ArrowShape && i == 1)
+                dc.DrawEllipse(Brushes.White, HandlePen, c, HandleSizeDip / 2 + 0.5, HandleSizeDip / 2 + 0.5); // bend handle
+            else
+                dc.DrawRectangle(Brushes.White, HandlePen, new Rect(c.X - HandleSizeDip / 2, c.Y - HandleSizeDip / 2, HandleSizeDip, HandleSizeDip));
         }
     }
 
@@ -120,7 +125,7 @@ internal sealed class CanvasView : FrameworkElement
         CaptureMouse();
         _dragStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         _dragFrames = 0;
-        Tool.PointerDown(View.ToScene(pos), Keyboard.Modifiers);
+        Tool.PointerDown(View.ToScene(pos), Keyboard.Modifiers, e.ClickCount);
         e.Handled = true;
     }
 
@@ -157,8 +162,15 @@ internal sealed class CanvasView : FrameworkElement
             Cursor = SpacePan ? Cursors.Hand : null;
             return;
         }
-        if (e.ChangedButton != MouseButton.Left || Tool is not { IsBusy: true } tool)
+        if (e.ChangedButton != MouseButton.Left)
             return;
+        if (Tool is not { IsBusy: true } tool)
+        {
+            // A click the tool finished on press (Shift+click toggle, double click): just let the mouse go.
+            if (IsMouseCaptured)
+                ReleaseMouseCapture();
+            return;
+        }
         tool.PointerUp(View.ToScene(e.GetPosition(this)), Keyboard.Modifiers);
         ReleaseMouseCapture();
         var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(_dragStarted);

@@ -33,11 +33,15 @@ internal sealed class StylePanel
     private readonly ToggleButton _haloWhite;
     private readonly ToggleButton _haloBlack;
     private readonly ToggleButton _dashed;
+    private readonly Dictionary<ArrowHead, ToggleButton> _heads = [];
+    private readonly ToggleButton _bothEnds;
+    private readonly FrameworkElement[] _arrowControls;
     private readonly Button _delete;
 
     public StylePanel()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        // Wraps to a second line when the window is too narrow for one row.
+        var row = new WrapPanel { Orientation = Orientation.Horizontal };
 
         foreach (var (name, color) in Palette)
         {
@@ -96,6 +100,30 @@ internal sealed class StylePanel
         _dashed.Click += (_, _) => DashedToggled?.Invoke(_dashed.IsChecked == true);
         row.Children.Add(_dashed);
 
+        // Arrowheads (only shown for arrows).
+        var arrowSeparator = Chrome.Separator(20);
+        row.Children.Add(arrowSeparator);
+        foreach (var (head, icon, tip) in new[]
+        {
+            (ArrowHead.Filled, Icons.HeadFilled, Strings.HeadFilled),
+            (ArrowHead.Open, Icons.HeadOpen, Strings.HeadOpen),
+            (ArrowHead.None, Icons.HeadNone, Strings.HeadNone),
+        })
+        {
+            var button = Chrome.IconToggle(icon, tip, 30);
+            button.Height = 30;
+            button.Margin = new Thickness(0);
+            button.Click += (_, _) => HeadPicked?.Invoke(head);
+            _heads[head] = button;
+            row.Children.Add(button);
+        }
+        _bothEnds = Chrome.IconToggle(Icons.BothEnds, Strings.BothEnds, 30);
+        _bothEnds.Height = 30;
+        _bothEnds.Margin = new Thickness(2, 0, 0, 0);
+        _bothEnds.Click += (_, _) => BothEndsToggled?.Invoke(_bothEnds.IsChecked == true);
+        row.Children.Add(_bothEnds);
+        _arrowControls = [arrowSeparator, .. _heads.Values, _bothEnds];
+
         row.Children.Add(Chrome.Separator(20));
         _halo = Chrome.IconToggle(Icons.Halo, Strings.HaloToggle, 34);
         _halo.Height = 30;
@@ -126,6 +154,10 @@ internal sealed class StylePanel
 
     public event Action<bool>? DashedToggled;
 
+    public event Action<ArrowHead>? HeadPicked;
+
+    public event Action<bool>? BothEndsToggled;
+
     public event Action<bool>? HaloToggled;
 
     public event Action<Color32>? HaloColorPicked;
@@ -133,8 +165,15 @@ internal sealed class StylePanel
     public event Action? DeleteClicked;
 
     /// <summary>Shows <paramref name="style"/> (width in pixels of a scene with <paramref name="dpiScale"/>).</summary>
-    public void Show(ShapeStyle style, double dpiScale, bool forSelection)
+    /// <param name="forArrow">Show the arrowhead options.</param>
+    public void Show(ShapeStyle style, double dpiScale, bool forSelection, bool forArrow)
     {
+        foreach (var control in _arrowControls)
+            control.Visibility = forArrow ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var (head, button) in _heads)
+            button.IsChecked = head == style.Head;
+        _bothEnds.IsChecked = style.BothEnds;
+        _bothEnds.IsEnabled = style.Head != ArrowHead.None;
         foreach (var (color, button) in _colors)
             button.IsChecked = color == style.Color;
         double widthDip = style.Width / dpiScale;

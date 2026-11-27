@@ -15,7 +15,8 @@ internal interface ITool
 
     Cursor CursorAt(PointD p);
 
-    void PointerDown(PointD p, ModifierKeys modifiers);
+    /// <param name="clickCount">2 for a double click.</param>
+    void PointerDown(PointD p, ModifierKeys modifiers, int clickCount);
 
     void PointerMove(PointD p, ModifierKeys modifiers);
 

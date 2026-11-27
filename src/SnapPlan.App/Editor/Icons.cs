@@ -19,6 +19,10 @@ internal static class Icons
     public const string Undo = "M9 6 5 10l4 4M5 10h9.5a4.5 4.5 0 0 1 0 9H12";
     public const string Redo = "M15 6l4 4-4 4M19 10H9.5a4.5 4.5 0 0 0 0 9H12";
     public const string Copy = "M8 8h11v12H8zM5 16V4h11";
+    public const string HeadFilled = "M3 12h11M13 7l7 5-7 5z";
+    public const string HeadOpen = "M3 12h16M14 7l6 5-6 5";
+    public const string HeadNone = "M3 12h18";
+    public const string BothEnds = "M9 7 4 12l5 5M15 7l5 5-5 5M4 12h16";
     public const string Delete = "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12";
 
     public static Geometry Parse(string data)

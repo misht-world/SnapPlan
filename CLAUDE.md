@@ -23,7 +23,7 @@ Screen capture + annotation tool for Windows 11 (C#/.NET 10, WPF). Full spec: **
 - C# 14, nullable enabled, warnings as errors in Core.
 - English identifiers and code comments. UI is English only; UI strings kept in one place (`Strings` class in App).
 - Keep user settings minimal: prefer sensible constants in code over new settings.
-- Small classes; no god-objects in the overlay window — separate tool controllers (`ArrowTool`, `LeaderTool`, `CloudTool`, …) implementing a common `ITool` interface.
+- Small classes; no god-objects in the editor window — separate tool controllers (`ArrowTool`, `LeaderTool`, `CloudTool`, …) implementing a common `ITool` interface.
 
 ## Commands
 ```

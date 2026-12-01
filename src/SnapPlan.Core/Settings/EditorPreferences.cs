@@ -17,16 +17,17 @@ public sealed record StyleDip(
     bool Plate,
     LeaderEnd LeaderEnd,
     FillKind Fill,
-    double FillOpacity)
+    double FillOpacity,
+    DimensionEnd DimensionEnd = DimensionEnd.Tick)
 {
     public static StyleDip Default { get; } = FromStyle(ShapeStyle.Default(1), 1);
 
     public ShapeStyle ToStyle(double dpiScale) =>
-        new(Color, WidthDip * dpiScale, Dashed, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity);
+        new(Color, WidthDip * dpiScale, Dashed, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd);
 
     public static StyleDip FromStyle(ShapeStyle s, double dpiScale) =>
         new(s.Color, Math.Round(s.Width / dpiScale, 2), s.Dashed, s.Halo, s.HaloColor, s.Head, s.BothEnds,
-            s.FontFamily, Math.Round(s.FontSize / dpiScale, 2), s.Plate, s.LeaderEnd, s.Fill, s.FillOpacity);
+            s.FontFamily, Math.Round(s.FontSize / dpiScale, 2), s.Plate, s.LeaderEnd, s.Fill, s.FillOpacity, s.DimensionEnd);
 }
 
 /// <summary>
@@ -58,6 +59,9 @@ public sealed record EditorPreferences(
 
     public ShapeStyle StyleFor(ShapeKind kind, double dpiScale) => StyleDipFor(kind).ToStyle(dpiScale);
 
+    /// <summary>Folder of the last "Save as" (null: the Pictures folder).</summary>
+    public string? SaveFolder { get; init; }
+
     public FadeSettings InitialFade => new(Enabled: false, FadeIntensity, FadeGrayscale);
 
     /// <summary>Remembers the style of one kind, chosen in a scene with the given DPI.</summary>
@@ -77,6 +81,7 @@ public sealed record EditorPreferences(
         && FadeGrayscale == other.FadeGrayscale
         && Sketch == other.Sketch
         && ArrowBend == other.ArrowBend
+        && SaveFolder == other.SaveFolder
         && Enum.GetValues<ShapeKind>().All(k => StyleDipFor(k) == other.StyleDipFor(k));
 
     public override int GetHashCode() => HashCode.Combine(Background, FadeIntensity, FadeGrayscale, Sketch, ArrowBend);

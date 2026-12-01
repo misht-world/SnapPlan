@@ -40,7 +40,8 @@ public class EditorPreferencesTests
         var p = EditorPreferences.Default
             .WithStyle(ShapeKind.Text, ShapeStyle.Default(1.5) with { Color = Color32.FromHex("#2563EB"), FontFamily = "Arial", Plate = false }, 1.5)
             .WithStyle(ShapeKind.Contour, ShapeStyle.Default(1) with { Fill = FillKind.Hatch, Halo = false, HaloColor = ShapeStyle.HaloBlack }, 1)
-            with { Background = CanvasBackground.Dark, FadeIntensity = 0.65, FadeGrayscale = true, Sketch = true, ArrowBend = new PointD(0.5, 0.25) };
+            .WithStyle(ShapeKind.Dimension, ShapeStyle.Default(1) with { DimensionEnd = DimensionEnd.Dot }, 1)
+            with { Background = CanvasBackground.Dark, FadeIntensity = 0.65, FadeGrayscale = true, Sketch = true, ArrowBend = new PointD(0.5, 0.25), SaveFolder = @"D:\Drawings" };
 
         Assert.Equal(p, new AppSettings().WithPreferences(p).ToPreferences());
     }

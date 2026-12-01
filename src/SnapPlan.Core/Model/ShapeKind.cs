@@ -10,6 +10,7 @@ public enum ShapeKind
     Contour,
     Rectangle,
     Ellipse,
+    Dimension,
 }
 
 public static class ShapeKinds
@@ -23,6 +24,7 @@ public static class ShapeKinds
         PolygonShape => ShapeKind.Contour,
         RectangleShape => ShapeKind.Rectangle,
         EllipseShape => ShapeKind.Ellipse,
+        DimensionShape => ShapeKind.Dimension,
         _ => throw new ArgumentOutOfRangeException(nameof(shape), shape.GetType().Name, null),
     };
 }

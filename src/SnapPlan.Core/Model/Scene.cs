@@ -60,7 +60,7 @@ public sealed class Scene(
     public Shape? Find(Guid id) => _shapes.FirstOrDefault(s => s.Id == id);
 
     /// <summary>
-    /// Drawing order: text labels and leaders always on top of the other marks, so they are never covered
+    /// Drawing order: text labels, leaders and dimensions always on top of the other marks, so they are never covered
     /// (SPEC §3); otherwise the order they were added in.
     /// </summary>
     public static IEnumerable<Shape> InDrawOrder(IEnumerable<Shape> shapes)
@@ -69,7 +69,7 @@ public sealed class Scene(
         return list.Where(s => !IsOnTop(s)).Concat(list.Where(IsOnTop));
     }
 
-    private static bool IsOnTop(Shape shape) => shape is TextShape or LeaderShape;
+    private static bool IsOnTop(Shape shape) => shape is TextShape or LeaderShape or DimensionShape;
 
     public int IndexOf(Guid id) => _shapes.FindIndex(s => s.Id == id);
 

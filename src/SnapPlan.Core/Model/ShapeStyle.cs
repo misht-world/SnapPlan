@@ -15,6 +15,15 @@ public enum LeaderEnd
     Arrow,
 }
 
+/// <summary>What closes the ends of a dimension line (SPEC §3.7).</summary>
+public enum DimensionEnd
+{
+    /// <summary>45° tick (architectural), the default.</summary>
+    Tick,
+    Arrow,
+    Dot,
+}
+
 /// <summary>Fill of closed shapes (SPEC §3.4): none, semi-transparent solid, or ANSI31 hatch.</summary>
 public enum FillKind
 {
@@ -26,7 +35,7 @@ public enum FillKind
 /// <summary>
 /// Style of a shape. Sizes (<see cref="Width"/>, <see cref="FontSize"/>) are physical pixels of the captured image.
 /// The halo (SPEC §4) is part of the style like the colour. Options a shape does not use are simply ignored:
-/// arrowheads matter for arrows, the leader end for leaders, fonts and plate for text, fill for closed shapes.
+/// arrowheads matter for arrows, the leader end for leaders, the dimension end for dimensions, fonts and plate for text, fill for closed shapes.
 /// </summary>
 public sealed record ShapeStyle(
     Color32 Color,
@@ -41,7 +50,8 @@ public sealed record ShapeStyle(
     bool Plate = true,
     LeaderEnd LeaderEnd = LeaderEnd.Dot,
     FillKind Fill = FillKind.None,
-    double FillOpacity = ShapeStyle.DefaultFillOpacity)
+    double FillOpacity = ShapeStyle.DefaultFillOpacity,
+    DimensionEnd DimensionEnd = DimensionEnd.Tick)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");

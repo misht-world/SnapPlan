@@ -37,6 +37,9 @@ public sealed record AppSettings
     /// <summary>Sketch (hand-drawn) look for new captures.</summary>
     public bool Sketch { get; init; }
 
+    /// <summary>Folder of the last "Save as", or null.</summary>
+    public string? SaveFolder { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public Model.CanvasBackground CanvasBackgroundOrDefault =>
         Enum.TryParse<Model.CanvasBackground>(CanvasBackground, ignoreCase: true, out var bg) && Enum.IsDefined(bg)
@@ -58,7 +61,10 @@ public sealed record AppSettings
             Math.Clamp(double.IsFinite(FadeIntensity) ? FadeIntensity : FadeSettings.DefaultIntensity, 0, FadeSettings.MaxIntensity),
             FadeGrayscale,
             Sketch,
-            new PointD(Finite(ArrowBendU, 0.5, 2), Finite(ArrowBendV, 0, 2)));
+            new PointD(Finite(ArrowBendU, 0.5, 2), Finite(ArrowBendV, 0, 2)))
+        {
+            SaveFolder = string.IsNullOrWhiteSpace(SaveFolder) ? null : SaveFolder,
+        };
     }
 
     /// <summary>Value equality, including the per-kind style dictionary's contents.</summary>
@@ -72,6 +78,7 @@ public sealed record AppSettings
         && FadeIntensity.Equals(other.FadeIntensity)
         && FadeGrayscale == other.FadeGrayscale
         && Sketch == other.Sketch
+        && SaveFolder == other.SaveFolder
         && Styles.Count == other.Styles.Count
         && Styles.All(s => other.Styles.TryGetValue(s.Key, out var o) && Equals(s.Value, o));
 
@@ -86,6 +93,7 @@ public sealed record AppSettings
         FadeIntensity = Math.Round(p.FadeIntensity, 2),
         FadeGrayscale = p.FadeGrayscale,
         Sketch = p.Sketch,
+        SaveFolder = p.SaveFolder,
     };
 }
 
@@ -107,6 +115,7 @@ public sealed record StyleSettings
     public string LeaderEnd { get; init; } = D.LeaderEnd.ToString();
     public string Fill { get; init; } = D.Fill.ToString();
     public double FillOpacity { get; init; } = D.FillOpacity;
+    public string DimensionEnd { get; init; } = D.DimensionEnd.ToString();
 
     public static StyleSettings From(StyleDip s) => new()
     {
@@ -123,6 +132,7 @@ public sealed record StyleSettings
         LeaderEnd = s.LeaderEnd.ToString(),
         Fill = s.Fill.ToString(),
         FillOpacity = Math.Round(s.FillOpacity, 2),
+        DimensionEnd = s.DimensionEnd.ToString(),
     };
 
     public StyleDip ToStyleDip() => new(
@@ -138,7 +148,8 @@ public sealed record StyleSettings
         Plate,
         ParseEnum(LeaderEnd, D.LeaderEnd),
         ParseEnum(Fill, D.Fill),
-        double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : D.FillOpacity);
+        double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : D.FillOpacity,
+        ParseEnum(DimensionEnd, D.DimensionEnd));
 
     private static T ParseEnum<T>(string? text, T fallback) where T : struct, Enum =>
         Enum.TryParse<T>(text, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : fallback;

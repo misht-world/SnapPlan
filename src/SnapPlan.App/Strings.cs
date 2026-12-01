@@ -37,6 +37,14 @@ internal static class Strings
     public const string HotkeyNotAllowed = "Use Ctrl, Alt, Shift or Win with a letter, digit or F-key (PrintScreen and F13–F24 also work alone).";
     public static string HotkeySaved(string hotkey) => $"Saved. Capture with {hotkey}.";
     public const string General = "General";
+    public const string Appearance = "Theme";
+
+    public static string ThemeName(SnapPlan.Core.Settings.AppTheme theme) => theme switch
+    {
+        SnapPlan.Core.Settings.AppTheme.Light => "Light",
+        SnapPlan.Core.Settings.AppTheme.Dark => "Dark",
+        _ => "Same as Windows",
+    };
     public const string ResetStyles = "Reset remembered styles";
     public const string ResetStylesHint = "Styles of every kind of mark (colour, line, fonts, halo, fill, arrowheads), arrow bend, fade, sketch and canvas background go back to their defaults.";
     public const string ResetDone = "Done.";
@@ -84,7 +92,16 @@ internal static class Strings
     public const string FadeOptions = "Fade amount and grayscale";
     public const string FadeAmount = "Fade amount";
     public const string Grayscale = "Grayscale";
-    public const string Dashed = "Dashed line";
+    public const string LineType = "Line type";
+
+    public static string LineName(SnapPlan.Core.Model.LinePattern line) => line switch
+    {
+        SnapPlan.Core.Model.LinePattern.Dashed => "Dashed",
+        SnapPlan.Core.Model.LinePattern.Dotted => "Dotted",
+        SnapPlan.Core.Model.LinePattern.DashArrows => "Dashes with arrows",
+        SnapPlan.Core.Model.LinePattern.Chevrons => "Chevrons",
+        _ => "Solid",
+    };
     public const string CustomColor = "Custom colour";
     public const string MoreColors = "More colours…";
     public const string Colour = "Colour";

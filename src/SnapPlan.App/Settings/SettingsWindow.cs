@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using SnapPlan.App.Infrastructure;
 using SnapPlan.Core.Input;
+using SnapPlan.Core.Settings;
 
 namespace SnapPlan.App.Settings;
 
@@ -23,11 +24,16 @@ internal interface ISettingsHost
     /// <summary>Forgets remembered styles, fonts, fade, background and sketch (keeps the hotkey).</summary>
     void ResetRememberedStyles();
 
+    AppTheme Theme { get; }
+
+    /// <summary>Applies the theme to all windows at once and saves it.</summary>
+    void SetTheme(AppTheme theme);
+
     string SettingsFile { get; }
 }
 
 /// <summary>
-/// A small settings window (SPEC §8): capture hotkey (press the keys), Start with Windows, reset remembered
+/// A small settings window (SPEC §8): capture hotkey (press the keys), theme, Start with Windows, reset remembered
 /// styles, log folder, version. Everything applies at once; there is no OK/Cancel.
 /// </summary>
 internal sealed class SettingsWindow : Window
@@ -66,6 +72,19 @@ internal sealed class SettingsWindow : Window
             autostart.IsChecked = Autostart.IsEnabled;
         };
 
+        var theme = new ComboBox
+        {
+            Width = 220,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            ItemsSource = Enum.GetValues<AppTheme>().Select(Strings.ThemeName).ToList(),
+            SelectedIndex = (int)host.Theme,
+        };
+        theme.SelectionChanged += (_, _) =>
+        {
+            if (theme.SelectedIndex >= 0)
+                host.SetTheme((AppTheme)theme.SelectedIndex);
+        };
+
         var reset = new Button { Content = Strings.ResetStyles, Padding = new Thickness(12, 4, 12, 4) };
         reset.Click += (_, _) =>
         {
@@ -83,6 +102,9 @@ internal sealed class SettingsWindow : Window
                 Heading(Strings.CaptureHotkey),
                 _hotkeyBox,
                 _hotkeyStatus,
+                Spacer(),
+                Heading(Strings.Appearance),
+                theme,
                 Spacer(),
                 Heading(Strings.General),
                 autostart,

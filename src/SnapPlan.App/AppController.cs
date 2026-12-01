@@ -92,6 +92,7 @@ internal sealed class AppController(Action exit) : IDisposable, ISettingsHost
     {
         var settings = LoadSettings();
         _settings = settings;
+        AppThemes.Apply(settings.ThemeOrDefault);
 
         if (!Hotkey.TryParse(settings.Hotkey, out var hotkey))
         {
@@ -146,7 +147,15 @@ internal sealed class AppController(Action exit) : IDisposable, ISettingsHost
             _hotkey!.Register(_currentHotkey);
     }
 
-    public void ResetRememberedStyles() => Save(new AppSettings { Hotkey = _settings.Hotkey });
+    public void ResetRememberedStyles() => Save(new AppSettings { Hotkey = _settings.Hotkey, Theme = _settings.Theme });
+
+    public AppTheme Theme => _settings.ThemeOrDefault;
+
+    public void SetTheme(AppTheme theme)
+    {
+        AppThemes.Apply(theme);
+        Save(_settings with { Theme = theme.ToString() });
+    }
 
     private void Save(AppSettings settings)
     {

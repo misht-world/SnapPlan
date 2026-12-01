@@ -24,6 +24,10 @@ internal static class Icons
     public const string HeadNone = "M3 12h18";
     public const string BothEnds = "M9 7 4 12l5 5M15 7l5 5-5 5M4 12h16";
     public const string Dashed = "M3 12h4M10 12h4M17 12h4";
+    public const string LineSolid = "M3 12h18";
+    public const string LineDotted = "M3.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M8.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M13.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
+    public const string LineDashArrows = "M2 12h7M7 10l2 2-2 2M13 12h7M18 10l2 2-2 2";
+    public const string LineChevrons = "M4 9l3 3-3 3M10 9l3 3-3 3M16 9l3 3-3 3";
     public const string LeaderDot = "M3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8.5 12H20";
     public const string LeaderArrow = "M3 12l7-4v8zM10 12h10";
     public const string Dimension = "M4 6v12M20 6v12M3 15.5h5.5M15.5 15.5H21M2.5 17.5l3-4M18.5 17.5l3-4M10.5 15.5h3";

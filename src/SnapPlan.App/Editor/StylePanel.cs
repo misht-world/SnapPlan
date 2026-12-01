@@ -48,7 +48,9 @@ internal sealed class StylePanel
     private Color32? _customColor;
     private readonly Border _currentColorDot;
     private readonly System.Windows.Controls.Primitives.Popup _colorFlyout;
-    private readonly ToggleButton _dashed;
+    private readonly Dictionary<LinePattern, ToggleButton> _lines = [];
+    private readonly Border _lineIcon = new() { Width = 20, Height = 20 };
+    private readonly System.Windows.Controls.Primitives.Popup _lineFlyout;
     private readonly Dictionary<ArrowHead, ToggleButton> _heads = [];
     private readonly ToggleButton _bothEnds;
     private readonly Dictionary<LeaderEnd, ToggleButton> _leaderEnds = [];
@@ -144,9 +146,34 @@ internal sealed class StylePanel
             _widths[width] = button;
             Group(row, StyleKinds.Lines, button);
         }
-        _dashed = IconToggle(Icons.Dashed, Strings.Dashed);
-        _dashed.Click += (_, _) => DashedToggled?.Invoke(_dashed.IsChecked == true);
-        Group(row, StyleKinds.Lines, _dashed);
+        // Line type: one button (current type + ▾) opening a flyout with the five types.
+        var lineButton = new Button
+        {
+            Focusable = false,
+            ToolTip = Strings.LineType,
+            Height = 30,
+            Padding = new Thickness(4, 0, 2, 0),
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { _lineIcon, Chrome.IconPath("M7 10l5 5 5-5", null, 14) },
+            },
+        };
+        var lineTypes = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var line in Enum.GetValues<LinePattern>())
+        {
+            var button = IconToggle(LineIcon(line), Strings.LineName(line));
+            button.Click += (_, _) =>
+            {
+                _lineFlyout!.IsOpen = false;
+                LinePicked?.Invoke(line);
+            };
+            _lines[line] = button;
+            lineTypes.Children.Add(button);
+        }
+        _lineFlyout = Chrome.Flyout(lineButton, lineTypes);
+        lineButton.Click += (_, _) => _lineFlyout.IsOpen = true;
+        Group(row, StyleKinds.Lines, lineButton);
 
         // Arrowheads.
         Group(row, StyleKinds.Arrow, Chrome.Separator(20));
@@ -252,7 +279,7 @@ internal sealed class StylePanel
     /// <summary>Width in DIP.</summary>
     public event Action<double>? WidthPicked;
 
-    public event Action<bool>? DashedToggled;
+    public event Action<LinePattern>? LinePicked;
     public event Action<ArrowHead>? HeadPicked;
     public event Action<bool>? BothEndsToggled;
     public event Action<LeaderEnd>? LeaderEndPicked;
@@ -296,7 +323,9 @@ internal sealed class StylePanel
         double widthDip = style.Width / dpiScale;
         foreach (var (width, button) in _widths)
             button.IsChecked = Math.Abs(width - widthDip) < 0.01;
-        _dashed.IsChecked = style.Dashed;
+        foreach (var (line, button) in _lines)
+            button.IsChecked = line == style.Line;
+        _lineIcon.Child = Chrome.IconPath(LineIcon(style.Line), null, 20);
         foreach (var (head, button) in _heads)
             button.IsChecked = head == style.Head;
         _bothEnds.IsChecked = style.BothEnds;
@@ -325,8 +354,18 @@ internal sealed class StylePanel
     public void Hide()
     {
         _colorFlyout.IsOpen = false;
+        _lineFlyout.IsOpen = false;
         View.Visibility = Visibility.Collapsed;
     }
+
+    private static string LineIcon(LinePattern line) => line switch
+    {
+        LinePattern.Dashed => Icons.Dashed,
+        LinePattern.Dotted => Icons.LineDotted,
+        LinePattern.DashArrows => Icons.LineDashArrows,
+        LinePattern.Chevrons => Icons.LineChevrons,
+        _ => Icons.LineSolid,
+    };
 
     private void PickColor(Color32 color)
     {

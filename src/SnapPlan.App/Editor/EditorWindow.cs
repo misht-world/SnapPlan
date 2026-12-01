@@ -65,7 +65,10 @@ internal sealed class EditorWindow : Window
         foreach (var kind in Enum.GetValues<ShapeKind>())
             _session.Styles[kind] = preferences.StyleFor(kind, dpi);
         _session.ArrowBent += arrow => Remember(_preferences with { ArrowBend = arrow.Bend });
-        _canvas = new CanvasView(_session, _view) { Pasteboard = new SolidColorBrush(SystemTheme.IsDark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4)) };
+        _canvas = new CanvasView(_session, _view) { Pasteboard = PasteboardBrush() };
+        // The Fluent theme restyles the chrome by itself; the pasteboard around the canvas is ours to repaint.
+        AppThemes.Changed += OnThemeChanged;
+        Closed += (_, _) => AppThemes.Changed -= OnThemeChanged;
 
         var select = new SelectTool(_session, _view);
         var rectangle = new DragShapeTool(_session, _view, ShapeKind.Rectangle, (st, a, b, sh) => RectangleShape.FromDrag(st, a, b, sh));
@@ -144,6 +147,15 @@ internal sealed class EditorWindow : Window
     }
 
     public bool HasMarks => _session.HasMarks;
+
+    private static SolidColorBrush PasteboardBrush() =>
+        new(AppThemes.IsDark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4));
+
+    private void OnThemeChanged()
+    {
+        _canvas.Pasteboard = PasteboardBrush();
+        _canvas.InvalidateVisual();
+    }
 
     /// <summary>Closes without asking (tray Exit after the user already confirmed).</summary>
     public void CloseWithoutAsking()
@@ -513,7 +525,7 @@ internal sealed class EditorWindow : Window
                 ApplyStyle(s => s with { Color = picked });
         };
         _style.WidthPicked += widthDip => ApplyStyle(s => s with { Width = widthDip * dpi });
-        _style.DashedToggled += dashed => ApplyStyle(s => s with { Dashed = dashed });
+        _style.LinePicked += line => ApplyStyle(s => s with { Line = line });
         _style.HaloToggled += on => ApplyStyle(s => s with { Halo = on });
         _style.HaloColorPicked += color => ApplyStyle(s => s with { Halo = true, HaloColor = color });
         _style.HeadPicked += head => ApplyStyle(s => s with { Head = head });

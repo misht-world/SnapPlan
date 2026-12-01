@@ -1,6 +1,6 @@
 # SnapPlan
 
-**Snap + plan:** a fast screen capture tool for Windows 11 with drafting-style markup — leaders, revision clouds, curved arrows, hatched areas — then **Ctrl+C** and paste anywhere.
+**Snap + plan:** a fast screen capture tool for Windows 11 with drafting-style markup — leaders, revision clouds, curved arrows, hatched areas — then **Ctrl+C** and paste anywhere, or **Save as** PNG.
 
 Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Telegram, Outlook, Paint…
 
@@ -31,7 +31,8 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
   - **leader** with a dot or arrow and a text note that stays attached;
   - **revision cloud** with equal outward arcs;
   - **outline**, **rectangle** and **ellipse** with semi-transparent fill or **ANSI31 hatch**;
-  - **text** on a white plate or with an outline.
+  - **text** on a white plate or with an outline;
+  - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, arrows or dots and your own text in a break of the line.
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
 - **Sketch mode:** a hand-drawn look that never jumps around.
 - **Canvas grows** when marks go past the screenshot, filled with white, a dot grid, a line grid, light gray or dark.
@@ -50,7 +51,7 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 |---|---|
 | Ctrl+Shift+W | Capture (change it in Settings) |
 | V | Select / move (picking it clears the selection) |
-| A · L · C · F · T · R · E | Arrow · Leader · Cloud · Filled outline · Text · Rectangle · Ellipse |
+| A · L · C · F · T · R · E · D | Arrow · Leader · Cloud · Filled outline · Text · Rectangle · Ellipse · Dimension |
 | Shift | Square / circle / rectangular cloud and outline; 15° steps for arrows |
 | H | Halo on/off for the selection (or new marks) |
 | B | Fade the screenshot |
@@ -62,6 +63,7 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 | Ctrl+wheel · Ctrl+0 | Zoom · actual size |
 | Wheel · Shift+wheel · Space+drag | Scroll the canvas |
 | Ctrl+C | Copy and close (Enter only closes an outline in progress) |
+| Ctrl+S | Save as PNG (the editor stays open) |
 | Esc | Cancel the current action, then close (asks if there are marks) |
 
 Text: Enter = new line, Ctrl+Enter / Esc / click elsewhere = done, double-click to edit.

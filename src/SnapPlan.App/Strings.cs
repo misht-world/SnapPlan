@@ -59,6 +59,7 @@ internal static class Strings
     public const string ToolSelect = "Select (V)";
     public const string ToolArrow = "Arrow (A)";
     public const string ToolLeader = "Leader (L)";
+    public const string ToolDimension = "Dimension (D)";
     public const string ToolCloud = "Revision cloud (C)";
     public const string ToolFill = "Filled outline (F)";
     public const string ToolText = "Text (T)";
@@ -70,6 +71,11 @@ internal static class Strings
     public const string Undo = "Undo (Ctrl+Z)";
     public const string Copy = "Copy";
     public const string CopyTip = "Copy to clipboard and close (Ctrl+C)";
+    public const string SaveAs = "Save as…";
+    public const string SaveAsTip = "Save as a PNG file (Ctrl+S)";
+    public const string SaveFilter = "PNG image (*.png)|*.png";
+    public static string SaveFileName(DateTime time) => $"SnapPlan {time:yyyy-MM-dd HH-mm-ss}.png";
+    public static string SaveFailed(string reason) => $"Could not save the image: {reason}";
     public const string ZoomReset = "Zoom: Ctrl+wheel. Click for actual size (Ctrl+0)";
     public const string Canvas = "Canvas";
     public const string HaloToggle = "Halo — outline under the mark (H)";
@@ -88,6 +94,9 @@ internal static class Strings
     public const string BothEnds = "Arrowheads at both ends";
     public const string LeaderDot = "Dot at the anchor";
     public const string LeaderArrow = "Arrow at the anchor";
+    public const string DimensionTick = "Ticks at the ends";
+    public const string DimensionArrow = "Arrows at the ends";
+    public const string DimensionDot = "Dots at the ends";
     public const string FillSolid = "Semi-transparent fill";
     public const string FillHatch = "ANSI31 hatch";
     public const string FillOpacity = "Fill opacity";

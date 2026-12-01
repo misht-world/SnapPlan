@@ -8,7 +8,8 @@ using SnapPlan.Core.Model;
 namespace SnapPlan.App.Editor;
 
 /// <summary>
-/// The floating toolbar (SPEC §4в): tools │ Sketch, Fade ▾ │ Undo │ Copy. Halo lives in the style panel.
+/// The floating toolbar (SPEC §4в): tools │ Sketch, Fade ▾ │ Undo. Copy and Save as sit in the bottom-right corner;
+/// halo lives in the style panel.
 /// Reports clicks; <see cref="EditorWindow"/> applies them.
 /// </summary>
 internal sealed class EditorToolbar
@@ -76,28 +77,6 @@ internal sealed class EditorToolbar
         undo.Click += (_, _) => UndoClicked?.Invoke();
         panel.Children.Add(undo);
 
-        var copy = new Button
-        {
-            Focusable = false,
-            ToolTip = Strings.CopyTip,
-            Margin = new Thickness(6, 0, 0, 0),
-            Padding = new Thickness(14, 6, 14, 6),
-            Background = new SolidColorBrush(Chrome.Accent),
-            Foreground = Brushes.White,
-            BorderThickness = new Thickness(0),
-            FontWeight = FontWeights.SemiBold,
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Children =
-                {
-                    Chrome.IconPath(Icons.Copy, Brushes.White, 16),
-                    new TextBlock { Text = Strings.Copy, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
-                },
-            },
-        };
-        copy.Click += (_, _) => CopyClicked?.Invoke();
-        panel.Children.Add(copy);
 
         View = Chrome.Floating(panel, HorizontalAlignment.Center, VerticalAlignment.Top, new Thickness(0, 10, 0, 0), 12);
     }
@@ -113,7 +92,6 @@ internal sealed class EditorToolbar
 
     public event Action<bool>? FadeGrayscaleChanged;
     public event Action? UndoClicked;
-    public event Action? CopyClicked;
 
     /// <summary>Reflects the active tool and the scene's fade state.</summary>
     public void Update(ITool? activeTool, FadeSettings fade, bool sketch)

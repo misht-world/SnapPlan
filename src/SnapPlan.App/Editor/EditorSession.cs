@@ -13,6 +13,9 @@ internal interface ITextEditing
 
     void BeginLeader(PointD anchor, PointD at);
 
+    /// <summary>Starts typing the text of a new dimension whose lines are already placed.</summary>
+    void BeginDimension(DimensionShape dimension);
+
     void Edit(Shape shape);
 }
 
@@ -118,6 +121,7 @@ internal sealed class EditorSession
     {
         TextShape t => t.Relayout(Measurer),
         LeaderShape l => l.Relayout(Measurer),
+        DimensionShape d => d.Relayout(Measurer),
         _ => shape,
     };
 

@@ -48,6 +48,7 @@ internal sealed class EditorWindow : Window
     private readonly Action<ExportedImage, IntPtr> _copy;
     private EditorPreferences _preferences;
     private bool _closingConfirmed;
+    private bool _savedUnchanged;
     private bool _copying;
 
     public EditorWindow(CapturedArea area, EditorPreferences preferences, Action<EditorPreferences> remember, Action<ExportedImage, IntPtr> copy)
@@ -72,11 +73,12 @@ internal sealed class EditorWindow : Window
         // New arrows repeat the bend of the last arrow the user shaped (or stay straight).
         var arrow = new DragShapeTool(_session, _view, ShapeKind.Arrow, (st, a, b, sh) => ArrowShape.FromDrag(st, a, b, sh, _session.ArrowBend));
         var leader = new LeaderTool(_session, _view);
+        var dimension = new DimensionTool(_session, _view);
         var text = new TextTool(_session);
         var contour = new PolygonTool(_session, _view, ShapeKind.Contour, (st, pts) => new PolygonShape(Guid.NewGuid(), st, pts));
         var cloud = new PolygonTool(_session, _view, ShapeKind.Cloud, (st, pts) => new CloudShape(Guid.NewGuid(), st, pts, CloudShape.ArcLengthDip * dpi));
         _selectTool = select;
-        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.C] = cloud };
+        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.C] = cloud, [Key.D] = dimension };
         _text = new TextEditController(_session, _view, _overlay);
         _session.TextEditing = _text;
         _text.Ended += UpdateStylePanel;
@@ -91,6 +93,7 @@ internal sealed class EditorWindow : Window
             new(Icons.Text, Strings.ToolText, text),
             new(Icons.Rectangle, Strings.ToolRectangle, rectangle),
             new(Icons.Ellipse, Strings.ToolEllipse, ellipse),
+            new(Icons.Dimension, Strings.ToolDimension, dimension),
         ]);
         WireToolbar();
         WireStylePanel();
@@ -109,8 +112,16 @@ internal sealed class EditorWindow : Window
         root.Children.Add(_canvas);
         root.Children.Add(_overlay);
         root.Children.Add(_toolbar.View);
-        root.Children.Add(BuildZoomChip());
-        root.Children.Add(BuildBackgroundChip());
+        // Bottom left: how the canvas looks (zoom, background); bottom right: the result (Save as, Copy).
+        root.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(12, 0, 0, 12),
+            Children = { BuildZoomChip(), BuildBackgroundChip() },
+        });
+        root.Children.Add(BuildActionsChip());
         Content = root;
 
         _view.Changed += () =>
@@ -119,6 +130,7 @@ internal sealed class EditorWindow : Window
             UpdateStylePanel();
         };
         scene.Changed += OnSceneChanged;
+        scene.Changed += () => _savedUnchanged = false;
         _session.Invalidated += ScheduleGrow;
         _session.Invalidated += UpdateStylePanel;
         // After drawing, go straight to editing the new shape; the next one starts from the toolbar or its key.
@@ -211,6 +223,9 @@ internal sealed class EditorWindow : Window
             case Key.C when ctrl:
                 Copy();
                 break;
+            case Key.S when ctrl:
+                SaveAs();
+                break;
             case Key.Z when ctrl && shift:
             case Key.Y when ctrl:
                 _session.History.Redo();
@@ -267,7 +282,8 @@ internal sealed class EditorWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (_closingConfirmed || !_session.HasMarks)
+        // Saved to a file and not changed since: nothing to lose.
+        if (_closingConfirmed || !_session.HasMarks || _savedUnchanged)
             return;
         if (!ConfirmDialog.Ask(this, Strings.CloseWithMarksQuestion, Strings.CloseWithoutCopying))
             e.Cancel = true;
@@ -423,6 +439,45 @@ internal sealed class EditorWindow : Window
         });
     }
 
+    /// <summary>
+    /// Saves the same image Copy puts on the clipboard as a PNG file (SPEC §6). The editor stays open; the last
+    /// folder is remembered.
+    /// </summary>
+    private void SaveAs()
+    {
+        if (_copying || _text.IsActive)
+            return;
+        _canvas.Tool?.Commit();
+        var folder = _preferences.SaveFolder is { } f && System.IO.Directory.Exists(f)
+            ? f
+            : Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = Strings.SaveFilter,
+            DefaultExt = ".png",
+            AddExtension = true,
+            OverwritePrompt = true,
+            InitialDirectory = folder,
+            FileName = Strings.SaveFileName(DateTime.Now),
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        try
+        {
+            var image = SceneExporter.Export(_session.Scene, _session.Image);
+            System.IO.File.WriteAllBytes(dialog.FileName, image.Png);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Save failed", ex);
+            MessageBox.Show(this, Strings.SaveFailed(ex.Message), Strings.SaveAs, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Log.Info($"Saved {dialog.FileName}");
+        _savedUnchanged = true;
+        Remember(_preferences with { SaveFolder = System.IO.Path.GetDirectoryName(dialog.FileName) });
+    }
+
     private void Flash(Action completed)
     {
         var r = _view.ToView(RectD.FromPixels(_session.Scene.CanvasBounds()));
@@ -445,7 +500,6 @@ internal sealed class EditorWindow : Window
         _toolbar.FadeAmountChanged += amount => SetFade(_session.Scene.Fade with { Enabled = true, Intensity = amount }, mergeKey: "fade-slider");
         _toolbar.FadeGrayscaleChanged += gray => SetFade(_session.Scene.Fade with { Enabled = true, Grayscale = gray });
         _toolbar.UndoClicked += () => _session.History.Undo();
-        _toolbar.CopyClicked += Copy;
     }
 
     private void WireStylePanel()
@@ -465,6 +519,7 @@ internal sealed class EditorWindow : Window
         _style.HeadPicked += head => ApplyStyle(s => s with { Head = head });
         _style.BothEndsToggled += both => ApplyStyle(s => s with { BothEnds = both });
         _style.LeaderEndPicked += end => ApplyStyle(s => s with { LeaderEnd = end });
+        _style.DimensionEndPicked += end => ApplyStyle(s => s with { DimensionEnd = end });
         _style.FillPicked += fill => ApplyStyle(s => s with { Fill = fill });
         _style.FillOpacityChanged += opacity => ApplyStyle(s => s with { FillOpacity = opacity });
         _style.FontPicked += font => ApplyStyle(s => s with { FontFamily = font });
@@ -530,6 +585,7 @@ internal sealed class EditorWindow : Window
         ShapeKind.Arrow => StyleKinds.Lines | StyleKinds.Arrow,
         ShapeKind.Leader => StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
         ShapeKind.Text => StyleKinds.Text,
+        ShapeKind.Dimension => StyleKinds.Lines | StyleKinds.Dimension | StyleKinds.Text,
         _ => StyleKinds.Lines | StyleKinds.Fill,
     };
 
@@ -567,7 +623,7 @@ internal sealed class EditorWindow : Window
         // Zoom is Ctrl+wheel; the chip only shows the level and resets it to 100 % on click.
         var reset = new Button { Content = _zoomLabel, ToolTip = Strings.ZoomReset, Focusable = false, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(6, 4, 6, 4) };
         reset.Click += (_, _) => ResetZoom();
-        return Chrome.Floating(reset, HorizontalAlignment.Left, VerticalAlignment.Bottom, new Thickness(12, 0, 0, 12));
+        return Chrome.Card(reset);
     }
 
     private FrameworkElement BuildBackgroundChip()
@@ -598,6 +654,56 @@ internal sealed class EditorWindow : Window
             _backgroundButtons[bg] = button;
             panel.Children.Add(button);
         }
+        var card = Chrome.Card(panel);
+        card.Margin = new Thickness(8, 0, 0, 0);
+        return card;
+    }
+
+    /// <summary>Bottom-right corner: Save as and the main Copy button.</summary>
+    private FrameworkElement BuildActionsChip()
+    {
+        var save = new Button
+        {
+            Focusable = false,
+            ToolTip = Strings.SaveAsTip,
+            Padding = new Thickness(12, 6, 12, 6),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children =
+                {
+                    Chrome.IconPath(Icons.Save, null, 16),
+                    new TextBlock { Text = Strings.SaveAs, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
+                },
+            },
+        };
+        save.Click += (_, _) => SaveAs();
+
+        var copy = new Button
+        {
+            Focusable = false,
+            ToolTip = Strings.CopyTip,
+            Margin = new Thickness(4, 0, 0, 0),
+            Padding = new Thickness(14, 6, 14, 6),
+            Background = new SolidColorBrush(Chrome.Accent),
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(0),
+            FontWeight = FontWeights.SemiBold,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children =
+                {
+                    Chrome.IconPath(Icons.Copy, Brushes.White, 16),
+                    new TextBlock { Text = Strings.Copy, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center },
+                },
+            },
+        };
+        copy.Click += (_, _) => Copy();
+
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Children = { save, copy } };
         return Chrome.Floating(panel, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 12, 12));
     }
 

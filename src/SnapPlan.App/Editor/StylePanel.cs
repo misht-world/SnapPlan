@@ -18,6 +18,7 @@ internal enum StyleKinds
     Leader = 4,
     Fill = 8,
     Text = 16,
+    Dimension = 32,
 }
 
 /// <summary>
@@ -51,6 +52,7 @@ internal sealed class StylePanel
     private readonly Dictionary<ArrowHead, ToggleButton> _heads = [];
     private readonly ToggleButton _bothEnds;
     private readonly Dictionary<LeaderEnd, ToggleButton> _leaderEnds = [];
+    private readonly Dictionary<DimensionEnd, ToggleButton> _dimensionEnds = [];
     private readonly Dictionary<FillKind, ToggleButton> _fills = [];
     private readonly Slider _fillOpacity;
     private readonly ComboBox _font;
@@ -174,6 +176,21 @@ internal sealed class StylePanel
             Group(row, StyleKinds.Leader, button);
         }
 
+        // Dimension ends.
+        Group(row, StyleKinds.Dimension, Chrome.Separator(20));
+        foreach (var (end, icon, tip) in new[]
+        {
+            (DimensionEnd.Tick, Icons.DimTick, Strings.DimensionTick),
+            (DimensionEnd.Arrow, Icons.DimArrow, Strings.DimensionArrow),
+            (DimensionEnd.Dot, Icons.DimDot, Strings.DimensionDot),
+        })
+        {
+            var button = IconToggle(icon, tip);
+            button.Click += (_, _) => DimensionEndPicked?.Invoke(end);
+            _dimensionEnds[end] = button;
+            Group(row, StyleKinds.Dimension, button);
+        }
+
         // Fill.
         Group(row, StyleKinds.Fill, Chrome.Separator(20));
         // Two toggles: solid or hatch; with neither pressed the shape has no fill.
@@ -239,6 +256,7 @@ internal sealed class StylePanel
     public event Action<ArrowHead>? HeadPicked;
     public event Action<bool>? BothEndsToggled;
     public event Action<LeaderEnd>? LeaderEndPicked;
+    public event Action<DimensionEnd>? DimensionEndPicked;
     public event Action<FillKind>? FillPicked;
 
     /// <summary>0–1.</summary>
@@ -285,6 +303,8 @@ internal sealed class StylePanel
         _bothEnds.IsEnabled = style.Head != ArrowHead.None;
         foreach (var (end, button) in _leaderEnds)
             button.IsChecked = end == style.LeaderEnd;
+        foreach (var (end, button) in _dimensionEnds)
+            button.IsChecked = end == style.DimensionEnd;
         foreach (var (fill, button) in _fills)
             button.IsChecked = fill == style.Fill;
         _fillOpacity.Value = Math.Round(style.FillOpacity * 100);

@@ -10,7 +10,7 @@ using SnapPlan.Core.Model;
 namespace SnapPlan.App.Editor;
 
 /// <summary>
-/// In-place text input for text labels and leaders (SPEC §3.2, §3.5). A borderless TextBox sits exactly over
+/// In-place text input for text labels, leaders and dimensions (SPEC §3.2, §3.5, §3.7). A borderless TextBox sits exactly over
 /// the text block, scaled with the view; the canvas draws the plate and leader line underneath, live.
 /// Enter = new line; Ctrl+Enter, Esc or a click elsewhere = finish. An empty text is not created (or is
 /// deleted when editing).
@@ -21,7 +21,7 @@ internal sealed class TextEditController : ITextEditing
     private readonly ViewTransform _view;
     private readonly Canvas _overlay;
     private TextBox? _box;
-    private Shape? _target;      // TextShape or LeaderShape being edited, with the live text
+    private Shape? _target;      // TextShape, LeaderShape or DimensionShape being edited, with the live text
     private bool _isNew;
     private PointD _leaderAt;    // where a new leader's drag ended (its text is laid out around it)
     private bool _closing;
@@ -57,9 +57,12 @@ internal sealed class TextEditController : ITextEditing
         Start(leader, isNew: true);
     }
 
+    public void BeginDimension(DimensionShape dimension) =>
+        Start(dimension with { Id = Guid.NewGuid(), Style = _session.StyleFor(ShapeKind.Dimension), Text = "" }, isNew: true);
+
     public void Edit(Shape shape)
     {
-        if (shape is not (TextShape or LeaderShape))
+        if (shape is not (TextShape or LeaderShape or DimensionShape))
             return;
         _session.Hidden.Add(shape.Id);
         Start(shape, isNew: false);
@@ -190,6 +193,7 @@ internal sealed class TextEditController : ITextEditing
         {
             TextShape t => t.Position,
             LeaderShape l => l.Position,
+            DimensionShape d => d.TextPosition,
             _ => default,
         };
         var at = _view.ToView(position);
@@ -216,6 +220,7 @@ internal sealed class TextEditController : ITextEditing
     {
         TextShape t => t.Text,
         LeaderShape l => l.Text,
+        DimensionShape d => d.Text,
         _ => "",
     };
 
@@ -223,6 +228,7 @@ internal sealed class TextEditController : ITextEditing
     {
         TextShape t => t with { Text = text },
         LeaderShape l => l with { Text = text },
+        DimensionShape d => d with { Text = text },
         _ => shape,
     };
 

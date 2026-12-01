@@ -60,8 +60,8 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
             return;
         }
 
-        // Double click on a text or leader edits its text.
-        if (clickCount == 2 && session.HitTest(p, Tolerance) is { } textual && textual is TextShape or LeaderShape)
+        // Double click on a text, leader or dimension edits its text.
+        if (clickCount == 2 && session.HitTest(p, Tolerance) is { } textual && textual is TextShape or LeaderShape or DimensionShape)
         {
             _mode = Mode.Idle;
             session.TextEditing?.Edit(textual);

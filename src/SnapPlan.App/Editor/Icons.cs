@@ -26,6 +26,11 @@ internal static class Icons
     public const string Dashed = "M3 12h4M10 12h4M17 12h4";
     public const string LeaderDot = "M3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8.5 12H20";
     public const string LeaderArrow = "M3 12l7-4v8zM10 12h10";
+    public const string Dimension = "M4 6v12M20 6v12M3 15.5h5.5M15.5 15.5H21M2.5 17.5l3-4M18.5 17.5l3-4M10.5 15.5h3";
+    public const string DimTick = "M4 12h16M3 14.5l3-5M18 14.5l3-5";
+    public const string DimArrow = "M3 12l5-3v6zM21 12l-5-3v6zM8 12h8";
+    public const string DimDot = "M3 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 12h10";
+    public const string Save = "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6";
     public const string FillSolid = "M4 4h16v16H4zM8 8h8v8H8zM10 10h4v4h-4z";
     public const string FillHatch = "M4 4h16v16H4zM4 14l10-10M4 20 20 4M10 20l10-10";
     public const string Plate = "M3 6h18v12H3zM7 10h10M7 14h6";

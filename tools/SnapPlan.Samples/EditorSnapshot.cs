@@ -93,7 +93,7 @@ internal static class EditorSnapshot
         using var file = File.Create(path);
         encoder.Save(file);
         Console.WriteLine($"{path}: {bitmap.PixelWidth}x{bitmap.PixelHeight}");
-        window.Close();
+        window.CloseWithoutAsking(); // never asks "close without copying?" (an invisible modal would hang the tool)
     }
 
     private static T Field<T>(object owner, string name) =>

@@ -4,23 +4,23 @@
 
 Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Telegram, Outlook, Paint…
 
-![The SnapPlan editor: floating toolbar, style panel for the selected leader](docs/images/editor-light.png)
+![The SnapPlan editor: floating toolbar, style panel for the selected revision cloud](docs/images/editor-light.png)
 
-*The editor opens right over the area you selected: floating toolbar on top, style panel next to the selected mark, zoom and canvas background in the corners.*
+*The editor opens right over the area you selected: floating toolbar on top, style panel next to the selected mark, zoom and canvas background bottom left, Save as and Copy bottom right.*
 
-![The editor in the dark theme, sketch mode on, arrow selected](docs/images/editor-dark.png)
+![The editor in the dark theme with the dimension selected](docs/images/editor-dark.png)
 
-*Dark theme follows Windows. Sketch mode on, the curved arrow selected (its round middle handle bends it).*
+*Dark theme (same as Windows, light or dark — your choice in Settings), the dimension selected: ticks, arrows or dots at its ends, text in a break of the line.*
 
 ### What gets copied
 
-![Marks: revision cloud, curved arrow, leader, hatch, fill, text](docs/images/marks.png)
+![Every mark and the five line types](docs/images/marks.png)
 
-*Revision cloud, curved arrow, leader past the edge (the canvas grows with a dot grid), ANSI31 hatch, semi-transparent fill and a text label — exported exactly as Ctrl+C puts it on the clipboard.*
+*Curved arrow, leader, revision cloud, ANSI31 hatch, semi-transparent fill, ellipse, text and dimension, then the line types: solid, dashed, dotted, dash-arrows and chevrons — exported exactly as Ctrl+C puts it on the clipboard.*
 
 ![The same marks in sketch mode](docs/images/sketch.png)
 
-*The same marks in sketch mode, canvas with a line grid.*
+*The same marks in sketch mode.*
 
 ## Features
 
@@ -31,6 +31,7 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
   - **leader** with a dot or arrow and a text note that stays attached;
   - **revision cloud** with equal outward arcs;
   - **outline**, **rectangle** and **ellipse** with semi-transparent fill or **ANSI31 hatch**;
+  - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>;
   - **text** on a white plate or with an outline;
   - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, arrows or dots and your own text in a break of the line.
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
@@ -70,7 +71,7 @@ Text: Enter = new line, Ctrl+Enter / Esc / click elsewhere = done, double-click 
 
 ## Settings
 
-Kept deliberately minimal: tray menu → **Settings…** lets you press a new capture hotkey, start SnapPlan with Windows and reset remembered styles.
+Kept deliberately minimal: tray menu → **Settings…** lets you press a new capture hotkey, pick the theme (same as Windows, light or dark), start SnapPlan with Windows and reset remembered styles.
 
 Screenshots are never written to disk: they live in memory while the editor is open and leave only through the clipboard. The editor's remembered choices are in `%APPDATA%\SnapPlan\settings.json`; logs (text only, kept 7 days) in `%LOCALAPPDATA%\SnapPlan\logs`.
 

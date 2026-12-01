@@ -21,7 +21,7 @@ public class SceneEffectsRenderingTests
     [Fact]
     public void Halo_is_drawn_right_under_each_shape_solid_and_wider()
     {
-        var style = new ShapeStyle(Color32.FromHex("#D92D20"), 3, Dashed: true, Halo: true, ShapeStyle.HaloWhite);
+        var style = new ShapeStyle(Color32.FromHex("#D92D20"), 3, LinePattern.Dashed, Halo: true, ShapeStyle.HaloWhite);
         var (scene, _) = SceneWith(Rect(style), Rect(style));
         var r = new RecordingRenderer();
 

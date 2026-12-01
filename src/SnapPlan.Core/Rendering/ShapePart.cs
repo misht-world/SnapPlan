@@ -12,7 +12,10 @@ public abstract record ShapePart(PathGeometry Path)
     public bool TakesHalo { get; init; } = true;
 }
 
-/// <summary>A stroked path. <paramref name="CanDash"/> is false for parts that stay solid in dashed style (arrowheads).</summary>
+/// <summary>
+/// A stroked path. <paramref name="CanDash"/> is false for parts that stay solid whatever the line type
+/// (arrowheads, ticks, extension lines); the others follow the style's <see cref="LinePattern"/>.
+/// </summary>
 public sealed record StrokePart(PathGeometry Path, bool CanDash = true) : ShapePart(Path);
 
 /// <summary>

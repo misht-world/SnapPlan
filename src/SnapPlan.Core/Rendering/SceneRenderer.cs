@@ -76,6 +76,16 @@ public static class SceneRenderer
                     if (fill.Outlined)
                         renderer.StrokePath(lines[i], solid);
                     break;
+                case StrokePart stroke when stroke.CanDash && style.Line is LinePattern.Dotted or LinePattern.DashArrows or LinePattern.Chevrons:
+                    // Patterned lines are drawn as their marks, on the exact path (marks stay neat in sketch mode).
+                    foreach (var mark in LinePatterns.Marks(parts[i].Path, style.Line, style.Width))
+                    {
+                        if (mark.Filled)
+                            renderer.FillPath(mark.Path, style.Color);
+                        else
+                            renderer.StrokePath(mark.Path, solid);
+                    }
+                    break;
                 case StrokePart stroke:
                     renderer.StrokePath(lines[i], stroke.CanDash ? PenFor(style) : solid);
                     break;

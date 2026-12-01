@@ -24,11 +24,11 @@ public sealed record DimensionShape(
     /// <summary>Gap between a measured point and its extension line, relative to the font size (≈2 DIP at 14).</summary>
     public const double ExtensionGapRatio = 0.15;
 
-    /// <summary>How far extension lines (and, with ticks, the dimension line) run past, relative to the font size (≈3 DIP).</summary>
-    public const double OvershootRatio = 0.2;
+    /// <summary>How far extension lines (and, with ticks, the dimension line) run past, relative to the font size (≈4 DIP).</summary>
+    public const double OvershootRatio = 0.3;
 
-    /// <summary>Half the length of a 45° tick, relative to the font size.</summary>
-    public const double TickRatio = 0.3;
+    /// <summary>Half the length of a 45° tick, relative to the font size (a tick ≈ 14 DIP long at 14).</summary>
+    public const double TickRatio = 0.5;
 
     /// <summary>Measuring direction (unit vector).</summary>
     public PointD Direction => Axis switch

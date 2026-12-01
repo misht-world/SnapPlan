@@ -32,7 +32,7 @@ public class SceneRendererTests
     public void Draws_background_then_image_then_shapes_inside_clip()
     {
         var scene = new Scene(100, 50, 1.0);
-        var shape = new RectangleShape(Guid.NewGuid(), new ShapeStyle(Color32.FromHex("#2563EB"), 3, Dashed: true, Halo: false, ShapeStyle.HaloWhite), new RectD(10, 10, 20, 20));
+        var shape = new RectangleShape(Guid.NewGuid(), new ShapeStyle(Color32.FromHex("#2563EB"), 3, LinePattern.Dashed, Halo: false, ShapeStyle.HaloWhite), new RectD(10, 10, 20, 20));
         new UndoStack(scene).Execute(new AddShapesCommand([shape]));
         var r = new RecordingRenderer();
 

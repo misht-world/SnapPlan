@@ -24,7 +24,7 @@ public class EditorPreferencesTests
     public void Each_kind_keeps_its_own_style()
     {
         var black = ShapeStyle.Default(1) with { Color = Color32.FromHex("#111111") };
-        var greenDashed = ShapeStyle.Default(1) with { Color = Color32.FromHex("#16A34A"), Dashed = true };
+        var greenDashed = ShapeStyle.Default(1) with { Color = Color32.FromHex("#16A34A"), Line = LinePattern.Dashed };
         var p = EditorPreferences.Default
             .WithStyle(ShapeKind.Leader, black, 1)
             .WithStyle(ShapeKind.Cloud, greenDashed, 1);
@@ -73,10 +73,10 @@ public class EditorPreferencesTests
     [Fact]
     public void Style_is_stored_in_dip_and_applied_in_pixels()
     {
-        var style = new ShapeStyle(Color32.FromHex("#16A34A"), 4.5, true, Halo: false, ShapeStyle.HaloBlack, FontSize: 21);
+        var style = new ShapeStyle(Color32.FromHex("#16A34A"), 4.5, LinePattern.Dashed, Halo: false, ShapeStyle.HaloBlack, FontSize: 21);
         var p = EditorPreferences.Default.WithStyle(ShapeKind.Rectangle, style, dpiScale: 1.5);
         Assert.Equal(3, p.StyleDipFor(ShapeKind.Rectangle).WidthDip);
-        Assert.Equal(new ShapeStyle(Color32.FromHex("#16A34A"), 3, true, Halo: false, ShapeStyle.HaloBlack), p.StyleFor(ShapeKind.Rectangle, 1.0));
+        Assert.Equal(new ShapeStyle(Color32.FromHex("#16A34A"), 3, LinePattern.Dashed, Halo: false, ShapeStyle.HaloBlack), p.StyleFor(ShapeKind.Rectangle, 1.0));
     }
 
     [Fact]

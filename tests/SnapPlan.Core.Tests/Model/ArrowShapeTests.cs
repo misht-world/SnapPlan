@@ -8,7 +8,7 @@ namespace SnapPlan.Core.Tests.Model;
 
 public class ArrowShapeTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: false, ShapeStyle.HaloWhite);
 
     private static ArrowShape Straight(double x2 = 100, double y2 = 0, ShapeStyle? style = null) =>
         ArrowShape.FromDrag(style ?? Style, new PointD(0, 0), new PointD(x2, y2), constrain: false);
@@ -138,7 +138,7 @@ public class ArrowShapeTests
     public void Dashed_arrow_keeps_a_solid_head_and_halo_outlines_everything()
     {
         var scene = new Scene(200, 100, 1.0);
-        var arrow = Straight(style: Style with { Dashed = true, Halo = true }) with { Start = new PointD(10, 50), Mid = new PointD(60, 50), End = new PointD(110, 50) };
+        var arrow = Straight(style: Style with { Line = LinePattern.Dashed, Halo = true }) with { Start = new PointD(10, 50), Mid = new PointD(60, 50), End = new PointD(110, 50) };
         new UndoStack(scene).Execute(new AddShapesCommand([arrow]));
         var r = new RecordingRenderer();
 
@@ -159,7 +159,7 @@ public class OpenArrowHeadTests
     [Fact]
     public void Open_head_has_a_right_angle_tip()
     {
-        var style = new ShapeStyle(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite, ArrowHead.Open);
+        var style = new ShapeStyle(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: false, ShapeStyle.HaloWhite, ArrowHead.Open);
         var arrow = ArrowShape.FromDrag(style, new PointD(0, 0), new PointD(100, 0), constrain: false);
         var figure = arrow.Parts[1].Path.Figures[0];
         var left = figure.Start;               // wing end

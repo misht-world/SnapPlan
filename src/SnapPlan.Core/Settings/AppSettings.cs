@@ -3,6 +3,14 @@ using SnapPlan.Core.Model;
 
 namespace SnapPlan.Core.Settings;
 
+/// <summary>Look of SnapPlan's windows (SPEC §4в): follow Windows, or always light / dark.</summary>
+public enum AppTheme
+{
+    System,
+    Light,
+    Dark,
+}
+
 /// <summary>
 /// User settings persisted to settings.json. Kept deliberately small: anything the user does not need
 /// to tune is a constant in code. Most fields are remembered automatically by the editor.
@@ -16,6 +24,13 @@ public sealed record AppSettings
 
     /// <summary>Global capture hotkey in text form, e.g. "Ctrl+Shift+W".</summary>
     public string Hotkey { get; init; } = Input.Hotkey.Default.ToString();
+
+    /// <summary>Window theme: System, Light or Dark (<see cref="AppTheme"/>).</summary>
+    public string Theme { get; init; } = nameof(AppTheme.System);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AppTheme ThemeOrDefault =>
+        Enum.TryParse<AppTheme>(Theme, ignoreCase: true, out var theme) && Enum.IsDefined(theme) ? theme : AppTheme.System;
 
     // --- Remembered by the editor ---
 
@@ -72,6 +87,7 @@ public sealed record AppSettings
         other is not null
         && Version == other.Version
         && Hotkey == other.Hotkey
+        && Theme == other.Theme
         && CanvasBackground == other.CanvasBackground
         && ArrowBendU.Equals(other.ArrowBendU)
         && ArrowBendV.Equals(other.ArrowBendV)
@@ -104,6 +120,11 @@ public sealed record StyleSettings
 
     public string Color { get; init; } = D.Color.ToString();
     public double Width { get; init; } = D.WidthDip;
+    /// <summary>Line type (<see cref="LinePattern"/>).</summary>
+    public string? Line { get; init; }
+
+    /// <summary>Line type of settings written before v1.3 (true = dashed); read only, never written.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Dashed { get; init; }
     public bool Halo { get; init; } = D.Halo;
     public string HaloColor { get; init; } = D.HaloColor.ToString();
@@ -121,7 +142,7 @@ public sealed record StyleSettings
     {
         Color = s.Color.ToString(),
         Width = s.WidthDip,
-        Dashed = s.Dashed,
+        Line = s.Line.ToString(),
         Halo = s.Halo,
         HaloColor = s.HaloColor.ToString(),
         ArrowHead = s.Head.ToString(),
@@ -138,7 +159,7 @@ public sealed record StyleSettings
     public StyleDip ToStyleDip() => new(
         ParseColor(Color, D.Color),
         EditorPreferences.Widths.Contains(Width) ? Width : D.WidthDip,
-        Dashed,
+        Line is null ? (Dashed ? LinePattern.Dashed : D.Line) : ParseEnum(Line, D.Line),
         Halo,
         ParseColor(HaloColor, D.HaloColor),
         ParseEnum(ArrowHead, D.Head),

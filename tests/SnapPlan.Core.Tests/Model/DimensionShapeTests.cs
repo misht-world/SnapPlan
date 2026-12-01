@@ -6,7 +6,7 @@ namespace SnapPlan.Core.Tests.Model;
 
 public class DimensionShapeTests
 {
-    // Font 10 → gap 1.5, overshoot 2, tick half 3; width 2.
+    // Font 10 → gap 1.5, overshoot 3, tick half 5; width 2.
     private static readonly ShapeStyle Style = ShapeStyle.Default(1) with { FontSize = 10, Plate = false };
 
     private static DimensionShape Horizontal(string text = "", ShapeStyle? style = null)
@@ -30,8 +30,8 @@ public class DimensionShapeTests
     public void Extension_lines_leave_a_gap_at_the_point_and_run_past_the_line()
     {
         var lines = Horizontal().Parts.OfType<StrokePart>().Where(p => !p.CanDash).Select(Ends).ToList();
-        Assert.Contains(((0, -1.5), (0, -22)), lines);
-        Assert.Contains(((100, -1.5), (100, -22)), lines);
+        Assert.Contains(((0, -1.5), (0, -23)), lines);
+        Assert.Contains(((100, -1.5), (100, -23)), lines);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class DimensionShapeTests
         {
             var mid = new PointD((a.X + b.X) / 2, (a.Y + b.Y) / 2);
             Assert.Equal(-20, mid.Y, 9);
-            Assert.Equal(6, PointD.Distance(new(a.X, a.Y), new(b.X, b.Y)), 6);
+            Assert.Equal(10, PointD.Distance(new(a.X, a.Y), new(b.X, b.Y)), 6);
             Assert.True((b.X - a.X) * (b.Y - a.Y) < 0); // "/" on screen
         }
     }
@@ -53,7 +53,7 @@ public class DimensionShapeTests
     public void With_ticks_the_dimension_line_runs_past_the_extension_lines()
     {
         var line = Horizontal().Parts.OfType<StrokePart>().Single(p => p.CanDash);
-        Assert.Equal(((-2, -20), (102, -20)), Ends(line));
+        Assert.Equal(((-3, -20), (103, -20)), Ends(line));
     }
 
     [Fact]

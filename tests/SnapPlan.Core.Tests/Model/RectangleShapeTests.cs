@@ -5,7 +5,7 @@ namespace SnapPlan.Core.Tests.Model;
 
 public class RectangleShapeTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: false, ShapeStyle.HaloWhite);
 
     private static RectangleShape Rect(double x, double y, double w, double h) => new(Guid.NewGuid(), Style, new RectD(x, y, w, h));
 
@@ -86,6 +86,6 @@ public class RectangleShapeTests
     public void Dashed_style_has_pattern_proportional_to_width()
     {
         Assert.Null(Style.DashPattern);
-        Assert.Equal([12.0, 9.0], (Style with { Width = 3, Dashed = true }).DashPattern);
+        Assert.Equal([12.0, 9.0], (Style with { Width = 3, Line = LinePattern.Dashed }).DashPattern);
     }
 }

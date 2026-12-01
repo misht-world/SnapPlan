@@ -7,7 +7,7 @@ namespace SnapPlan.Core.Settings;
 public sealed record StyleDip(
     Color32 Color,
     double WidthDip,
-    bool Dashed,
+    LinePattern Line,
     bool Halo,
     Color32 HaloColor,
     ArrowHead Head,
@@ -23,10 +23,10 @@ public sealed record StyleDip(
     public static StyleDip Default { get; } = FromStyle(ShapeStyle.Default(1), 1);
 
     public ShapeStyle ToStyle(double dpiScale) =>
-        new(Color, WidthDip * dpiScale, Dashed, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd);
+        new(Color, WidthDip * dpiScale, Line, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd);
 
     public static StyleDip FromStyle(ShapeStyle s, double dpiScale) =>
-        new(s.Color, Math.Round(s.Width / dpiScale, 2), s.Dashed, s.Halo, s.HaloColor, s.Head, s.BothEnds,
+        new(s.Color, Math.Round(s.Width / dpiScale, 2), s.Line, s.Halo, s.HaloColor, s.Head, s.BothEnds,
             s.FontFamily, Math.Round(s.FontSize / dpiScale, 2), s.Plate, s.LeaderEnd, s.Fill, s.FillOpacity, s.DimensionEnd);
 }
 

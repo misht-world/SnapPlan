@@ -18,7 +18,7 @@ internal sealed class FakeMeasurer : ITextMeasurer
 
 public class TextShapeTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: true, ShapeStyle.HaloWhite, FontSize: 10);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: true, ShapeStyle.HaloWhite, FontSize: 10);
 
     [Fact]
     public void Measures_and_frames_with_padding()
@@ -76,7 +76,7 @@ public class TextShapeTests
 
 public class LeaderShapeTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite, FontSize: 10);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: false, ShapeStyle.HaloWhite, FontSize: 10);
 
     private static LeaderShape Leader(PointD anchor, PointD position, ShapeStyle? style = null) =>
         new LeaderShape(Guid.NewGuid(), style ?? Style, anchor, position, "Note", default).Relayout(new FakeMeasurer());
@@ -142,7 +142,7 @@ public class LeaderShapeTests
 
 public class FilledShapesTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: false, ShapeStyle.HaloWhite);
 
     [Fact]
     public void Unfilled_rectangle_is_hit_only_on_the_outline()

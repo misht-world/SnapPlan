@@ -6,7 +6,7 @@ namespace SnapPlan.Core.Tests.Commands;
 
 public class UndoStackTests
 {
-    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, false, Halo: false, ShapeStyle.HaloWhite);
+    private static readonly ShapeStyle Style = new(ShapeStyle.DefaultColor, 2, LinePattern.Solid, Halo: false, ShapeStyle.HaloWhite);
 
     private static RectangleShape Rect(double x) => new(Guid.NewGuid(), Style, new RectD(x, 0, 10, 10));
 

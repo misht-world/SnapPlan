@@ -15,6 +15,16 @@ public enum LeaderEnd
     Arrow,
 }
 
+/// <summary>How a line is drawn (SPEC §4): solid, dashed, dotted, dash-arrows "–> –>", chevrons "&gt;&gt;&gt;".</summary>
+public enum LinePattern
+{
+    Solid,
+    Dashed,
+    Dotted,
+    DashArrows,
+    Chevrons,
+}
+
 /// <summary>What closes the ends of a dimension line (SPEC §3.7).</summary>
 public enum DimensionEnd
 {
@@ -40,7 +50,7 @@ public enum FillKind
 public sealed record ShapeStyle(
     Color32 Color,
     double Width,
-    bool Dashed,
+    LinePattern Line,
     bool Halo,
     Color32 HaloColor,
     ArrowHead Head = ArrowHead.Filled,
@@ -74,8 +84,8 @@ public sealed record ShapeStyle(
 
     /// <summary>The default style for a capture made on a monitor with the given DPI scale: red, 2 px, solid, white halo.</summary>
     public static ShapeStyle Default(double dpiScale) =>
-        new(DefaultColor, DefaultWidthDip * dpiScale, Dashed: false, Halo: true, HaloWhite, FontSize: DefaultFontSizeDip * dpiScale);
+        new(DefaultColor, DefaultWidthDip * dpiScale, LinePattern.Solid, Halo: true, HaloWhite, FontSize: DefaultFontSizeDip * dpiScale);
 
     /// <summary>Dash pattern in pixels (dash, gap), proportional to the width (SPEC §4); null when solid.</summary>
-    public IReadOnlyList<double>? DashPattern => Dashed ? [4 * Width, 3 * Width] : null;
+    public IReadOnlyList<double>? DashPattern => Line == LinePattern.Dashed ? [4 * Width, 3 * Width] : null;
 }

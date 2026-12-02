@@ -52,9 +52,19 @@ internal sealed class WpfRenderer(DrawingContext dc, BitmapSource baseImage) : I
     });
 
     /// <summary>Text, with its halo built here from the glyph outlines (the agreed exception, CLAUDE.md).</summary>
-    public void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth)
+    public void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth, TextAlign align, double width)
     {
         var formatted = WpfTextMeasurer.Format(text, fontFamily, fontSize, Brush(color));
+        if (align != TextAlign.Left && width > 0)
+        {
+            // Lines aligned inside the measured block (a little wider so rounding never wraps a line).
+            formatted.MaxTextWidth = width + 1;
+            formatted.TextAlignment = align == TextAlign.Center ? TextAlignment.Center : TextAlignment.Right;
+            if (align == TextAlign.Right)
+                origin = new PointD(origin.X - 1, origin.Y);
+            else
+                origin = new PointD(origin.X - 0.5, origin.Y);
+        }
         var at = new Point(origin.X, origin.Y);
         if (haloColor is { } halo && haloWidth > 0)
         {

@@ -28,6 +28,9 @@ internal enum StyleKinds
 
     /// <summary>Closed shapes that can take the cloud-edge line type (rectangle, ellipse, outline).</summary>
     CloudEdge = 256,
+
+    /// <summary>Text alignment (plain text labels only).</summary>
+    TextAlign = 512,
 }
 
 /// <summary>
@@ -70,6 +73,7 @@ internal sealed class StylePanel
     private readonly ComboBox _font;
     private readonly ComboBox _fontSize;
     private readonly ToggleButton _plate;
+    private readonly Dictionary<TextAlign, ToggleButton> _aligns = [];
     private readonly ToggleButton _halo;
     private readonly ToggleButton _haloWhite;
     private readonly ToggleButton _haloBlack;
@@ -268,6 +272,18 @@ internal sealed class StylePanel
         _plate = IconToggle(Icons.Plate, Strings.Plate);
         _plate.Click += (_, _) => PlateToggled?.Invoke(_plate.IsChecked == true);
         Group(row, StyleKinds.Text, _plate);
+        foreach (var (align, icon, tip) in new[]
+        {
+            (TextAlign.Left, Icons.AlignLeft, Strings.AlignLeft),
+            (TextAlign.Center, Icons.AlignCenter, Strings.AlignCenter),
+            (TextAlign.Right, Icons.AlignRight, Strings.AlignRight),
+        })
+        {
+            var button = IconToggle(icon, tip);
+            button.Click += (_, _) => AlignPicked?.Invoke(align);
+            _aligns[align] = button;
+            Group(row, StyleKinds.TextAlign, button);
+        }
 
         // Halo (every kind except the highlighter).
         Group(row, StyleKinds.Halo, Chrome.Separator(20));
@@ -316,6 +332,7 @@ internal sealed class StylePanel
     public event Action<double>? FontSizePicked;
 
     public event Action<bool>? PlateToggled;
+    public event Action<TextAlign>? AlignPicked;
     public event Action<bool>? HaloToggled;
     public event Action<Color32>? HaloColorPicked;
     public event Action? DeleteClicked;
@@ -365,6 +382,8 @@ internal sealed class StylePanel
         double sizeDip = Math.Round(style.FontSize / dpiScale);
         _fontSize.SelectedItem = EditorPreferences.FontSizes.Cast<double?>().FirstOrDefault(s => Math.Abs(s!.Value - sizeDip) < 0.5);
         _plate.IsChecked = style.Plate;
+        foreach (var (align, button) in _aligns)
+            button.IsChecked = align == style.Align;
         _halo.IsChecked = style.Halo;
         _haloWhite.IsChecked = style.HaloColor == ShapeStyle.HaloWhite;
         _haloBlack.IsChecked = style.HaloColor == ShapeStyle.HaloBlack;

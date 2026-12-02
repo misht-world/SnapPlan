@@ -180,6 +180,9 @@ internal sealed class TextEditController : ITextEditing
         if (_box is null || _target is null)
             return;
         _box.FontFamily = new FontFamily(_target.Style.FontFamily);
+        _box.TextAlignment = _target is TextShape { Style.Align: var align }
+            ? align switch { TextAlign.Center => TextAlignment.Center, TextAlign.Right => TextAlignment.Right, _ => TextAlignment.Left }
+            : TextAlignment.Left;
         _box.Foreground = new SolidColorBrush(WpfRenderer.ToColor(_target.Style.Color));
         _box.CaretBrush = _box.Foreground;
         Reposition();
@@ -191,7 +194,7 @@ internal sealed class TextEditController : ITextEditing
             return;
         var position = _target switch
         {
-            TextShape t => t.Position,
+            TextShape t => t.TextOrigin,
             LeaderShape l => l.Position,
             DimensionShape d => d.TextPosition,
             _ => default,

@@ -39,6 +39,9 @@ internal static class Icons
     public const string FillSolid = "M4 4h16v16H4zM8 8h8v8H8zM10 10h4v4h-4z";
     public const string FillHatch = "M4 4h16v16H4zM4 14l10-10M4 20 20 4M10 20l10-10";
     public const string Plate = "M3 6h18v12H3zM7 10h10M7 14h6";
+    public const string AlignLeft = "M4 6h16M4 10h10M4 14h16M4 18h10";
+    public const string AlignCenter = "M4 6h16M7 10h10M4 14h16M7 18h10";
+    public const string AlignRight = "M4 6h16M10 10h10M4 14h16M10 18h10";
     public const string Plus = "M12 5v14M5 12h14";
     public const string Delete = "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12";
 

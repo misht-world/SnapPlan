@@ -34,8 +34,8 @@ internal sealed class TextTool(EditorSession session) : ITool
 }
 
 /// <summary>
-/// Leader (L, SPEC §3.2): press sets the anchor, drag sets where the text goes, release starts typing.
-/// A click without a drag puts the text a little up and to the right.
+/// Leader (L, SPEC §3.2), like AutoCAD's MLEADER: the first point is where it points (dot or arrow), the second where
+/// the text goes — by a drag, or by two clicks with a live preview. Typing starts at once.
 /// </summary>
 internal sealed class LeaderTool(EditorSession session, ViewTransform view) : ITool
 {
@@ -45,20 +45,27 @@ internal sealed class LeaderTool(EditorSession session, ViewTransform view) : IT
 
     private PointD _anchor;
     private bool _down;
+    private bool _waitingForSecond;
 
-    public bool IsBusy => _down;
+    public bool IsBusy => _down || _waitingForSecond;
 
     public Cursor CursorAt(PointD p) => Cursors.Cross;
 
     public void PointerDown(PointD p, ModifierKeys modifiers, int clickCount)
     {
+        if (_waitingForSecond)
+        {
+            _waitingForSecond = false;
+            Begin(p);
+            return;
+        }
         _anchor = p;
         _down = true;
     }
 
     public void PointerMove(PointD p, ModifierKeys modifiers)
     {
-        if (!_down)
+        if (!_down && !_waitingForSecond)
             return;
         var style = session.StyleFor(ShapeKind.Leader);
         var size = TextFrame.Measure("", style, session.Measurer);
@@ -71,10 +78,19 @@ internal sealed class LeaderTool(EditorSession session, ViewTransform view) : IT
         if (!_down)
             return;
         _down = false;
+        if (PointD.Distance(p, _anchor) * view.Scale < MinDragDip)
+        {
+            _waitingForSecond = true; // a click: the next click places the text
+            return;
+        }
+        Begin(p);
+    }
+
+    private void Begin(PointD at)
+    {
         session.Draft = null;
-        var at = PointD.Distance(p, _anchor) * view.Scale >= MinDragDip
-            ? p
-            : _anchor + new PointD(40, -30) * view.SceneUnitsPerDip;
+        if (PointD.Distance(at, _anchor) * view.Scale < MinDragDip)
+            at = _anchor + new PointD(40, -30) * view.SceneUnitsPerDip; // second click on the point itself
         session.TextEditing?.BeginLeader(_anchor, at);
     }
 
@@ -82,9 +98,10 @@ internal sealed class LeaderTool(EditorSession session, ViewTransform view) : IT
 
     public bool Cancel()
     {
-        if (!_down)
+        if (!IsBusy)
             return false;
         _down = false;
+        _waitingForSecond = false;
         session.Draft = null;
         session.Invalidate();
         return true;

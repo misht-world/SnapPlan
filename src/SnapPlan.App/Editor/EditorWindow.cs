@@ -75,7 +75,7 @@ internal sealed class EditorWindow : Window
         var rectangle = new RectangleTool(_session, _view);
         var ellipse = new DragShapeTool(_session, _view, ShapeKind.Ellipse, (st, a, b, sh) => EllipseShape.FromDrag(st, a, b, sh));
         // New arrows repeat the bend of the last arrow the user shaped (or stay straight).
-        var arrow = new DragShapeTool(_session, _view, ShapeKind.Arrow, (st, a, b, sh) => ArrowShape.FromDrag(st, a, b, sh, _session.ArrowBend));
+        var arrow = new DragShapeTool(_session, _view, ShapeKind.Arrow, (st, a, b, sh) => ArrowShape.FromDrag(st, a, b, sh, _session.ArrowBend), twoClicks: true);
         var leader = new LeaderTool(_session, _view);
         var dimension = new DimensionTool(_session, _view);
         var highlighter = new HighlighterTool(_session, _view);
@@ -562,6 +562,7 @@ internal sealed class EditorWindow : Window
         _style.FontPicked += font => ApplyStyle(s => s with { FontFamily = font });
         _style.FontSizePicked += sizeDip => ApplyStyle(s => s with { FontSize = sizeDip * dpi });
         _style.PlateToggled += plate => ApplyStyle(s => s with { Plate = plate });
+        _style.AlignPicked += align => ApplyStyle(s => s with { Align = align });
         _style.DeleteClicked += DeleteSelection;
     }
 
@@ -622,7 +623,7 @@ internal sealed class EditorWindow : Window
         ShapeKind.Highlighter => StyleKinds.Marker,
         ShapeKind.Arrow => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Arrow,
         ShapeKind.Leader => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
-        ShapeKind.Text => StyleKinds.Halo | StyleKinds.Text,
+        ShapeKind.Text => StyleKinds.Halo | StyleKinds.Text | StyleKinds.TextAlign,
         ShapeKind.Dimension => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Dimension | StyleKinds.Text,
         _ => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Fill | StyleKinds.CloudEdge,
     };

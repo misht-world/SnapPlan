@@ -121,6 +121,9 @@ internal static class Strings
     public const string Font = "Font";
     public const string FontSize = "Font size";
     public const string Plate = "White plate under the text";
+    public const string AlignLeft = "Align left";
+    public const string AlignCenter = "Align centre";
+    public const string AlignRight = "Align right";
     public const string Delete = "Delete (Del)";
 
     public static string LineWidth(double dip) => $"{dip:0.#} px line";

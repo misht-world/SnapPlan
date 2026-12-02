@@ -28,7 +28,7 @@ public sealed record StyleDip(
         : Default;
 
     public ShapeStyle ToStyle(double dpiScale) =>
-        new(Color, WidthDip * dpiScale, Line, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd, CloudShape.ArcLengthDip * dpiScale);
+        new(Color, WidthDip * dpiScale, Line, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd, CloudEdge.ArcLengthDip * dpiScale);
 
     public static StyleDip FromStyle(ShapeStyle s, double dpiScale) =>
         new(s.Color, Math.Round(s.Width / dpiScale, 2), s.Line, s.Halo, s.HaloColor, s.Head, s.BothEnds,

@@ -38,6 +38,15 @@ public abstract record Shape(Guid Id, ShapeStyle Style)
     /// <param name="constrain">Shift held: keep proportions (shape specific).</param>
     public abstract Shape MoveHandle(int index, PointD to, bool constrain);
 
+    /// <summary>"+" handles where a vertex can be added (outlines: the middle of each edge); empty for other shapes.</summary>
+    public virtual IReadOnlyList<PointD> InsertHandles => [];
+
+    /// <summary>The shape with a new vertex at <paramref name="at"/> on edge <paramref name="edge"/> (it becomes handle edge + 1), or null.</summary>
+    public virtual Shape? InsertVertex(int edge, PointD at) => null;
+
+    /// <summary>The shape without vertex <paramref name="index"/>, or null when it cannot lose one.</summary>
+    public virtual Shape? RemoveVertex(int index) => null;
+
     /// <summary>
     /// Seed of this shape's sketch wobble (SPEC §4): derived from the stored <see cref="Id"/>, so it never changes
     /// for the shape (moves, edits, undo) and a duplicate gets its own.

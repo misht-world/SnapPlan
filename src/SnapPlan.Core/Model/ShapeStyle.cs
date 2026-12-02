@@ -66,7 +66,7 @@ public sealed record ShapeStyle(
     FillKind Fill = FillKind.None,
     double FillOpacity = ShapeStyle.DefaultFillOpacity,
     DimensionEnd DimensionEnd = DimensionEnd.Tick,
-    double CloudArc = CloudShape.ArcLengthDip)
+    double CloudArc = SnapPlan.Core.Model.CloudEdge.ArcLengthDip)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");
@@ -90,7 +90,7 @@ public sealed record ShapeStyle(
     /// <summary>The default style for a capture made on a monitor with the given DPI scale: red, 2 px, solid, white halo.</summary>
     public static ShapeStyle Default(double dpiScale) =>
         new(DefaultColor, DefaultWidthDip * dpiScale, LinePattern.Solid, Halo: true, HaloWhite, FontSize: DefaultFontSizeDip * dpiScale,
-            CloudArc: CloudShape.ArcLengthDip * dpiScale);
+            CloudArc: SnapPlan.Core.Model.CloudEdge.ArcLengthDip * dpiScale);
 
     /// <summary>True when a closed shape draws its edge as a revision cloud (arcs <see cref="CloudArc"/> pixels long).</summary>
     public bool CloudEdge => Line == LinePattern.Cloud;

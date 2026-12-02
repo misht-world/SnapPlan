@@ -213,11 +213,11 @@ public class FilledShapesTests
     }
 
     [Fact]
-    public void Cloud_is_hit_on_its_arcs_and_handles_are_vertices()
+    public void Cloud_edge_outline_is_hit_on_its_arcs_and_handles_are_vertices()
     {
-        var c = CloudShape.Rectangle(Style, new PointD(0, 0), new PointD(200, 100), 20);
+        var c = PolygonShape.Rectangle(Style with { Line = LinePattern.Cloud, CloudArc = 20 }, new PointD(0, 0), new PointD(200, 100));
         Assert.Equal(4, c.Handles.Count);
-        var apex = RevCloud.Arcs(c.Vertices, 20)[0].Apex;
+        var apex = RevCloud.Arcs(c.Points, 20)[0].Apex;
         Assert.True(c.HitTest(apex, 2));
         Assert.False(c.HitTest(new PointD(100, 50), 2));
         Assert.True(c.Bounds.Top < 0); // arcs bulge above the top edge

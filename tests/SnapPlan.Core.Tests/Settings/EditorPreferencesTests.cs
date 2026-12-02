@@ -27,10 +27,10 @@ public class EditorPreferencesTests
         var greenDashed = ShapeStyle.Default(1) with { Color = Color32.FromHex("#16A34A"), Line = LinePattern.Dashed };
         var p = EditorPreferences.Default
             .WithStyle(ShapeKind.Leader, black, 1)
-            .WithStyle(ShapeKind.Cloud, greenDashed, 1);
+            .WithStyle(ShapeKind.Ellipse, greenDashed, 1);
 
         Assert.Equal(black, p.StyleFor(ShapeKind.Leader, 1));
-        Assert.Equal(greenDashed, p.StyleFor(ShapeKind.Cloud, 1));
+        Assert.Equal(greenDashed, p.StyleFor(ShapeKind.Ellipse, 1));
         Assert.Equal(ShapeStyle.Default(1), p.StyleFor(ShapeKind.Arrow, 1)); // untouched kinds keep the default
     }
 
@@ -85,7 +85,6 @@ public class EditorPreferencesTests
         var s = ShapeStyle.Default(1);
         Assert.Equal(ShapeKind.Arrow, ShapeKinds.Of(ArrowShape.FromDrag(s, new(0, 0), new(10, 0), false)));
         Assert.Equal(ShapeKind.Contour, ShapeKinds.Of(PolygonShape.Rectangle(s, new(0, 0), new(10, 10))));
-        Assert.Equal(ShapeKind.Cloud, ShapeKinds.Of(CloudShape.Rectangle(s, new(0, 0), new(10, 10), 20)));
         Assert.Equal(ShapeKind.Ellipse, ShapeKinds.Of(EllipseShape.FromDrag(s, new(0, 0), new(10, 10), false)));
     }
 }

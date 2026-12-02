@@ -34,6 +34,31 @@ public sealed record PolygonShape(Guid Id, ShapeStyle Style, IReadOnlyList<Point
         : (IsFilled && Polygon.Contains(Points, p))
           || (Points.Count >= 2 && Polygon.DistanceToEdges(Points, p, Closed) <= tolerance + Style.Width / 2);
 
+    /// <summary>Middle of each edge of a finished outline, including the closing edge.</summary>
+    public override IReadOnlyList<PointD> InsertHandles =>
+        Closed && Points.Count >= 3
+            ? Points.Select((p, i) => (p + Points[(i + 1) % Points.Count]) * 0.5).ToList()
+            : [];
+
+    public override Shape? InsertVertex(int edge, PointD at)
+    {
+        if (!Closed || edge < 0 || edge >= Points.Count)
+            return null;
+        var points = Points.ToList();
+        points.Insert(edge + 1, at);
+        return this with { Points = points };
+    }
+
+    /// <summary>Removes a vertex, keeping at least a triangle.</summary>
+    public override Shape? RemoveVertex(int index)
+    {
+        if (Points.Count <= 3 || index < 0 || index >= Points.Count)
+            return null;
+        var points = Points.ToList();
+        points.RemoveAt(index);
+        return this with { Points = points };
+    }
+
     public override Shape Translate(double dx, double dy) =>
         this with { Points = Points.Select(q => new PointD(q.X + dx, q.Y + dy)).ToList() };
 

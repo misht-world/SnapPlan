@@ -4,11 +4,14 @@ using SnapPlan.Core.Rendering;
 namespace SnapPlan.Core.Model;
 
 /// <summary>
-/// The revision-cloud edge (SPEC §3.3) around a closed polygon: used by the cloud itself and by rectangles,
-/// ellipses and outlines whose line type is <see cref="LinePattern.Cloud"/> (SPEC §4).
+/// The revision-cloud edge (SPEC §3.3) around a closed polygon: rectangles, ellipses and outlines whose line type is
+/// <see cref="LinePattern.Cloud"/> (SPEC §4).
 /// </summary>
 public static class CloudEdge
 {
+    /// <summary>Arc length in DIP (SPEC §3.3: L = 20 px on the capture's monitor, constant).</summary>
+    public const double ArcLengthDip = 20;
+
     /// <summary>The scalloped edge as one closed stroke of outward arcs; empty for a degenerate polygon.</summary>
     public static IReadOnlyList<ShapePart> Parts(IReadOnlyList<PointD> vertices, double arcLength)
     {

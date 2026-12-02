@@ -11,12 +11,12 @@ public class CloudEdgeTests
     private static readonly ShapeStyle Cloudy = ShapeStyle.Default(1) with { Line = LinePattern.Cloud };
 
     [Fact]
-    public void Rectangle_with_cloud_line_draws_the_same_arcs_as_a_cloud()
+    public void Rectangle_and_outline_with_cloud_line_draw_the_same_arcs()
     {
         var rect = RectangleShape.FromDrag(Cloudy, new(0, 0), new(100, 60), false);
-        var cloud = CloudShape.Rectangle(Cloudy, new(0, 0), new(100, 60), Cloudy.CloudArc);
-        Assert.Equal(cloud.Parts.Single().Path.Figures[0].Segments, rect.Parts.Single().Path.Figures[0].Segments);
-        Assert.Equal(cloud.Bounds, rect.Bounds);
+        var outline = PolygonShape.Rectangle(Cloudy, new(0, 0), new(100, 60));
+        Assert.Equal(outline.Parts.Single().Path.Figures[0].Segments, rect.Parts.Single().Path.Figures[0].Segments);
+        Assert.Equal(outline.Bounds, rect.Bounds);
         Assert.True(rect.Bounds.Width > 100); // arcs bulge outward
     }
 

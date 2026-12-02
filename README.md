@@ -27,12 +27,12 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
 - **Instant capture.** Ctrl+Shift+W freezes the screen (every monitor, physical pixels, no blur at 125–175 % scaling).
 - **Editor right where you selected.** The selection opens in a small editor window placed exactly over the original area; move it anywhere, it grows when your marks go past the edge.
 - **Drafting marks** (AutoCAD-inspired):
-  - curved **arrow** bent through its middle handle (filled, open or no head, one or both ends);
-  - **leader** with a dot or arrow and a text note that stays attached;
+  - curved **arrow** bent through its middle handle (filled, open or no head, one or both ends), drawn by a drag or two clicks;
+  - **leader** with a dot or arrow and a text note that stays attached (first where it points, then where the text goes);
   - **outline** (add a vertex with the "+" handles, remove one with a double-click), **rectangle** (drag, or three clicks for a turned one) and **ellipse**, with semi-transparent fill or **ANSI31 hatch**;
   - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>; rectangles, ellipses and outlines can take a **revision-cloud edge** with equal outward arcs;
   - **highlighter**: a translucent freehand stroke under everything (Shift for a straight one);
-  - **text** on a white plate or with an outline;
+  - **text** on a white plate or with an outline, aligned left, centre or right;
   - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, arrows or dots and your own text in a break of the line.
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
 - **Sketch mode:** a hand-drawn look that never jumps around.

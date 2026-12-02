@@ -34,7 +34,7 @@ internal static class Program
 
         // The real editor window (toolbar, style panel, chips), rendered offscreen in both themes.
         var plan = PlanBackground();
-        EditorSnapshot.Render(Path.Combine(output, "editor-light.png"), dark: false, plan, PlanShapes(), select: s => s is CloudShape);
+        EditorSnapshot.Render(Path.Combine(output, "editor-light.png"), dark: false, plan, PlanShapes(), select: s => s is PolygonShape);
         EditorSnapshot.Render(Path.Combine(output, "editor-dark.png"), dark: true, plan, PlanShapes(), select: s => s is DimensionShape);
 
         var blank = Blank(GalleryWidth, GalleryHeight);
@@ -50,7 +50,7 @@ internal static class Program
         var red = ShapeStyle.Default(1) with { Width = 2.5, FontSize = 16 };
         return
         [
-            new CloudShape(Guid.NewGuid(), red, [new(300, 150), new(470, 146), new(474, 290), new(304, 294)], 20),
+            new PolygonShape(Guid.NewGuid(), red with { Line = LinePattern.Cloud }, [new(300, 150), new(470, 146), new(474, 290), new(304, 294)]),
             new LeaderShape(Guid.NewGuid(), red, new PointD(474, 220), new PointD(560, 170), "Boundary shifted 2.4 m", default).Relayout(measurer),
             DimensionShape.Create(red with { Color = Blue }, new PointD(40, 380), new PointD(260, 380), new PointD(150, 400),
                 DimensionAxis.Horizontal, "22.0", default).Relayout(measurer),
@@ -71,12 +71,12 @@ internal static class Program
             ((ArrowShape)ArrowShape.FromDrag(blue, new PointD(40, 140), new PointD(190, 50), constrain: false)
                 .MoveHandle(1, new PointD(90, 60), constrain: false)),
             new LeaderShape(Guid.NewGuid(), red, new PointD(240, 140), new PointD(290, 70), "Note", default).Relayout(measurer),
-            CloudShape.Rectangle(red, new PointD(440, 50), new PointD(620, 140), 20),
+            RectangleShape.FromDrag(red with { Line = LinePattern.Cloud }, new PointD(440, 50), new PointD(620, 140), false),
             new PolygonShape(Guid.NewGuid(), red with { Color = Green, Width = 2, Fill = FillKind.Hatch },
                 [new(680, 50), new(860, 60), new(845, 140), new(690, 135)]),
 
             // Row 2: filled rectangle, ellipse, text, dimension.
-            RectangleShape.FromDrag(red with { Color = Orange, Width = 2, Fill = FillKind.Solid, FillOpacity = 0.3 }, new PointD(40, 190), new PointD(190, 270), false),
+            RectangleShape.FromThreePoints(red with { Color = Orange, Width = 2, Fill = FillKind.Solid, FillOpacity = 0.3 }, new PointD(50, 262), new PointD(170, 222), new PointD(40, 200), false),
             EllipseShape.FromDrag(blue with { Width = 2, Line = LinePattern.Cloud }, new PointD(240, 195), new PointD(390, 265), false),
             HighlighterShape.Create(ShapeStyle.Default(1) with { Color = HighlighterShape.DefaultColor, Width = 20, Halo = false }, [new PointD(450, 228), new PointD(600, 228)], 0.5),
             TextShape.Create(red with { Plate = false }, new PointD(455, 216), "Highlighted text", measurer),

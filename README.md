@@ -16,7 +16,7 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
 
 ![Every mark and the line types](docs/images/marks.png)
 
-*Curved arrow, leader, revision cloud, ANSI31 hatch, semi-transparent fill, an ellipse with a cloud edge, highlighted text and a dimension, then the line types: solid, dashed, dotted, dash-arrows and chevrons — exported exactly as Ctrl+C puts it on the clipboard.*
+*Curved arrow, leader, revision cloud, ANSI31 hatch, a turned rectangle with semi-transparent fill, an ellipse with a cloud edge, highlighted text and a dimension, then the line types: solid, dashed, dotted, dash-arrows and chevrons — exported exactly as Ctrl+C puts it on the clipboard.*
 
 ![The same marks in sketch mode](docs/images/sketch.png)
 
@@ -29,9 +29,8 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
 - **Drafting marks** (AutoCAD-inspired):
   - curved **arrow** bent through its middle handle (filled, open or no head, one or both ends);
   - **leader** with a dot or arrow and a text note that stays attached;
-  - **revision cloud** with equal outward arcs;
-  - **outline**, **rectangle** and **ellipse** with semi-transparent fill or **ANSI31 hatch**;
-  - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>; rectangles, ellipses and outlines can take a **cloud edge**;
+  - **outline** (add a vertex with the "+" handles, remove one with a double-click), **rectangle** (drag, or three clicks for a turned one) and **ellipse**, with semi-transparent fill or **ANSI31 hatch**;
+  - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>; rectangles, ellipses and outlines can take a **revision-cloud edge** with equal outward arcs;
   - **highlighter**: a translucent freehand stroke under everything (Shift for a straight one);
   - **text** on a white plate or with an outline;
   - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, arrows or dots and your own text in a break of the line.
@@ -53,8 +52,9 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 |---|---|
 | Ctrl+Shift+W | Capture (change it in Settings) |
 | V | Select / move (picking it clears the selection) |
-| A · L · C · F · T · R · E · D · M | Arrow · Leader · Cloud · Filled outline · Text · Rectangle · Ellipse · Dimension · Highlighter |
-| Shift | Square / circle / rectangular cloud and outline; 15° steps for arrows |
+| A · L · F · T · R · E · D · M | Arrow · Leader · Outline · Text · Rectangle · Ellipse · Dimension · Highlighter |
+| Right click | Close the outline being drawn; otherwise back to the last drawing tool |
+| Shift | Square / circle / rectangular outline; 15° steps for arrows and the first side of a three-point rectangle |
 | H | Halo on/off for the selection (or new marks) |
 | B | Fade the screenshot |
 | Del | Delete |

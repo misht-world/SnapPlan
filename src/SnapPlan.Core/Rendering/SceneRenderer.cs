@@ -35,6 +35,13 @@ public static class SceneRenderer
     private static void DrawShape(Scene scene, IRenderer renderer, Shape shape)
     {
         var style = shape.Style;
+        if (shape is HighlighterShape marker)
+        {
+            // One translucent pass with round ends: no halo, no wobble, no darker overlaps within the stroke.
+            if (marker.Points.Count > 0)
+                renderer.StrokePath(marker.Path, new Pen(marker.InkColor, style.Width));
+            return;
+        }
         var parts = shape.Parts;
 
         // Fill of closed shapes first (SPEC §3.4): semi-transparent solid or ANSI31 hatch; no halo on fills.

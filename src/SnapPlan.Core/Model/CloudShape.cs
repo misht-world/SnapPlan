@@ -18,29 +18,16 @@ public sealed record CloudShape(Guid Id, ShapeStyle Style, IReadOnlyList<PointD>
         return new CloudShape(Guid.NewGuid(), style, [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft], arcLength);
     }
 
-    public override RectD Bounds => Polygon.Bounds(RevCloud.Outline(Vertices, ArcLength).Concat(Vertices));
+    public override RectD Bounds => CloudEdge.Bounds(Vertices, ArcLength);
 
-    public override IReadOnlyList<ShapePart> Parts
-    {
-        get
-        {
-            var arcs = RevCloud.Arcs(Vertices, ArcLength);
-            if (arcs.Count == 0)
-                return [];
-            var segments = arcs.Select(a => (PathSegment)new ArcSegment(a.To, a.Radius, a.Radius, 0, LargeArc: false, a.Clockwise)).ToList();
-            return [new StrokePart(new PathGeometry([new PathFigure(arcs[0].From, segments, Closed: true)]))];
-        }
-    }
+    public override IReadOnlyList<ShapePart> Parts => CloudEdge.Parts(Vertices, ArcLength);
 
-    public override IReadOnlyList<PointD>? FillRegion => Vertices.Count >= 3 ? RevCloud.Outline(Vertices, ArcLength) : null;
+    public override IReadOnlyList<PointD>? FillRegion => Vertices.Count >= 3 ? CloudEdge.Outline(Vertices, ArcLength) : null;
 
     public override IReadOnlyList<PointD> Handles => Vertices;
 
-    public override bool HitTest(PointD p, double tolerance)
-    {
-        var outline = RevCloud.Outline(Vertices, ArcLength);
-        return (IsFilled && Polygon.Contains(outline, p)) || Polygon.DistanceToEdges(outline, p) <= tolerance + Style.Width / 2;
-    }
+    public override bool HitTest(PointD p, double tolerance) =>
+        CloudEdge.HitTest(Vertices, ArcLength, p, tolerance + Style.Width / 2, IsFilled);
 
     public override Shape Translate(double dx, double dy) =>
         this with { Vertices = Vertices.Select(q => new PointD(q.X + dx, q.Y + dy)).ToList() };

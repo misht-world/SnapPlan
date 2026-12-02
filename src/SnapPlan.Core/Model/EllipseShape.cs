@@ -10,12 +10,16 @@ public sealed record EllipseShape(Guid Id, ShapeStyle Style, RectD Rect) : Shape
     public static EllipseShape FromDrag(ShapeStyle style, PointD start, PointD end, bool circle) =>
         new(Guid.NewGuid(), style, RectD.FromCorners(start, circle ? BoxHandles.SquareCorner(start, end) : end));
 
-    public override RectD Bounds => Rect;
+    private IReadOnlyList<PointD> CloudVertices => CloudEdge.EllipseVertices(Rect, Style.CloudArc);
+
+    public override RectD Bounds => Style.CloudEdge ? CloudEdge.Bounds(CloudVertices, Style.CloudArc) : Rect;
 
     public override IReadOnlyList<ShapePart> Parts
     {
         get
         {
+            if (Style.CloudEdge)
+                return CloudEdge.Parts(CloudVertices, Style.CloudArc);
             // Two half-ellipse arcs: exact, and every renderer understands them.
             var c = Rect.Center;
             double rx = Rect.Width / 2, ry = Rect.Height / 2;
@@ -35,12 +39,14 @@ public sealed record EllipseShape(Guid Id, ShapeStyle Style, RectD Rect) : Shape
         }
     }
 
-    public override IReadOnlyList<PointD>? FillRegion => Polygon.Ellipse(Rect);
+    public override IReadOnlyList<PointD>? FillRegion => Style.CloudEdge ? CloudEdge.Outline(CloudVertices, Style.CloudArc) : Polygon.Ellipse(Rect);
 
     public override IReadOnlyList<PointD> Handles => BoxHandles.Of(Rect);
 
     public override bool HitTest(PointD p, double tolerance)
     {
+        if (Style.CloudEdge)
+            return CloudEdge.HitTest(CloudVertices, Style.CloudArc, p, tolerance + Style.Width / 2, IsFilled);
         var outline = Polygon.Ellipse(Rect);
         return (IsFilled && Polygon.Contains(outline, p)) || Polygon.DistanceToEdges(outline, p) <= tolerance + Style.Width / 2;
     }

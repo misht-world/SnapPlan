@@ -22,8 +22,13 @@ public sealed record StyleDip(
 {
     public static StyleDip Default { get; } = FromStyle(ShapeStyle.Default(1), 1);
 
+    /// <summary>The style a kind starts with: the default, except the highlighter (yellow, 20 DIP, no halo).</summary>
+    public static StyleDip DefaultFor(ShapeKind kind) => kind == ShapeKind.Highlighter
+        ? Default with { Color = HighlighterShape.DefaultColor, WidthDip = HighlighterShape.DefaultWidthDip, Halo = false }
+        : Default;
+
     public ShapeStyle ToStyle(double dpiScale) =>
-        new(Color, WidthDip * dpiScale, Line, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd);
+        new(Color, WidthDip * dpiScale, Line, Halo, HaloColor, Head, BothEnds, FontFamily, FontSizeDip * dpiScale, Plate, LeaderEnd, Fill, FillOpacity, DimensionEnd, CloudShape.ArcLengthDip * dpiScale);
 
     public static StyleDip FromStyle(ShapeStyle s, double dpiScale) =>
         new(s.Color, Math.Round(s.Width / dpiScale, 2), s.Line, s.Halo, s.HaloColor, s.Head, s.BothEnds,
@@ -55,7 +60,7 @@ public sealed record EditorPreferences(
     /// <summary>Font sizes offered in the style panel, in DIP (SPEC §4: 10–48, default 14).</summary>
     public static IReadOnlyList<double> FontSizes { get; } = [10, 12, 14, 16, 18, 24, 32, 48];
 
-    public StyleDip StyleDipFor(ShapeKind kind) => Styles.TryGetValue(kind, out var s) ? s : StyleDip.Default;
+    public StyleDip StyleDipFor(ShapeKind kind) => Styles.TryGetValue(kind, out var s) ? s : StyleDip.DefaultFor(kind);
 
     public ShapeStyle StyleFor(ShapeKind kind, double dpiScale) => StyleDipFor(kind).ToStyle(dpiScale);
 

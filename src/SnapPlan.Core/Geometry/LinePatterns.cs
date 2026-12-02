@@ -36,7 +36,7 @@ public static class LinePatterns
     public static IReadOnlyList<PatternMark> Marks(PathGeometry path, LinePattern pattern, double width)
     {
         var marks = new List<PatternMark>();
-        if (pattern is LinePattern.Solid or LinePattern.Dashed)
+        if (pattern is not (LinePattern.Dotted or LinePattern.DashArrows or LinePattern.Chevrons))
             return marks;
         foreach (var figure in path.Figures)
         {

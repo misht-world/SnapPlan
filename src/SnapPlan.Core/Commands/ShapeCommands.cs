@@ -1,3 +1,4 @@
+using SnapPlan.Core.Geometry;
 using SnapPlan.Core.Model;
 
 namespace SnapPlan.Core.Commands;
@@ -130,6 +131,22 @@ public sealed class SetFadeCommand : ISceneCommand
         next is SetFadeCommand f && MergeKey is not null && f.MergeKey == MergeKey
             ? new SetFadeCommand(f.Value, MergeKey, _previous)
             : null;
+}
+
+/// <summary>Sets the hand-made canvas frame (crop / extend), or null to go back to the automatic canvas.</summary>
+public sealed class SetFrameCommand(PixelRect? value) : ISceneCommand
+{
+    private PixelRect? _previous;
+
+    public PixelRect? Value { get; } = value;
+
+    public void Do(Scene scene)
+    {
+        _previous = scene.Frame;
+        scene.Frame = Value;
+    }
+
+    public void Undo(Scene scene) => scene.Frame = _previous;
 }
 
 /// <summary>Turns the sketch look on or off for the whole scene.</summary>

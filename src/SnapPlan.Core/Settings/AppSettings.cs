@@ -158,7 +158,7 @@ public sealed record StyleSettings
 
     public StyleDip ToStyleDip() => new(
         ParseColor(Color, D.Color),
-        EditorPreferences.Widths.Contains(Width) ? Width : D.WidthDip,
+        EditorPreferences.Widths.Contains(Width) || HighlighterShape.WidthsDip.Contains(Width) ? Width : D.WidthDip,
         Line is null ? (Dashed ? LinePattern.Dashed : D.Line) : ParseEnum(Line, D.Line),
         Halo,
         ParseColor(HaloColor, D.HaloColor),

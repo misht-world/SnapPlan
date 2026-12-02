@@ -11,6 +11,7 @@ public enum ShapeKind
     Rectangle,
     Ellipse,
     Dimension,
+    Highlighter,
 }
 
 public static class ShapeKinds
@@ -25,6 +26,7 @@ public static class ShapeKinds
         RectangleShape => ShapeKind.Rectangle,
         EllipseShape => ShapeKind.Ellipse,
         DimensionShape => ShapeKind.Dimension,
+        HighlighterShape => ShapeKind.Highlighter,
         _ => throw new ArgumentOutOfRangeException(nameof(shape), shape.GetType().Name, null),
     };
 }

@@ -15,18 +15,24 @@ public sealed record PolygonShape(Guid Id, ShapeStyle Style, IReadOnlyList<Point
         return new PolygonShape(Guid.NewGuid(), style, [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft]);
     }
 
-    public override RectD Bounds => Polygon.Bounds(Points);
+    /// <summary>A finished outline with the cloud line type: its edge is a revision cloud.</summary>
+    private bool Clouded => Style.CloudEdge && Closed && Points.Count >= 3;
+
+    public override RectD Bounds => Clouded ? CloudEdge.Bounds(Points, Style.CloudArc) : Polygon.Bounds(Points);
 
     public override IReadOnlyList<ShapePart> Parts =>
-        Points.Count < 2 ? [] : [new StrokePart(Closed ? PathGeometry.Polygon([.. Points]) : PathGeometry.Polyline([.. Points]))];
+        Clouded ? CloudEdge.Parts(Points, Style.CloudArc)
+        : Points.Count < 2 ? [] : [new StrokePart(Closed ? PathGeometry.Polygon([.. Points]) : PathGeometry.Polyline([.. Points]))];
 
-    public override IReadOnlyList<PointD>? FillRegion => Closed && Points.Count >= 3 ? Points : null;
+    public override IReadOnlyList<PointD>? FillRegion =>
+        Clouded ? CloudEdge.Outline(Points, Style.CloudArc) : Closed && Points.Count >= 3 ? Points : null;
 
     public override IReadOnlyList<PointD> Handles => Points;
 
-    public override bool HitTest(PointD p, double tolerance) =>
-        (IsFilled && Polygon.Contains(Points, p))
-        || (Points.Count >= 2 && Polygon.DistanceToEdges(Points, p, Closed) <= tolerance + Style.Width / 2);
+    public override bool HitTest(PointD p, double tolerance) => Clouded
+        ? CloudEdge.HitTest(Points, Style.CloudArc, p, tolerance + Style.Width / 2, IsFilled)
+        : (IsFilled && Polygon.Contains(Points, p))
+          || (Points.Count >= 2 && Polygon.DistanceToEdges(Points, p, Closed) <= tolerance + Style.Width / 2);
 
     public override Shape Translate(double dx, double dy) =>
         this with { Points = Points.Select(q => new PointD(q.X + dx, q.Y + dy)).ToList() };

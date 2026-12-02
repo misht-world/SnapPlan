@@ -37,6 +37,12 @@ public sealed class Scene(
     /// <summary>Hand-drawn look for every line (SPEC §4, "Набросок"): a scene-wide switch, undoable.</summary>
     public bool Sketch { get; internal set; } = sketch;
 
+    /// <summary>
+    /// The canvas set by hand with the crop / extend handles (SPEC §4б), or null for the automatic canvas
+    /// (screenshot plus marks). A fixed frame does not grow with the marks; what lies outside is clipped.
+    /// </summary>
+    public PixelRect? Frame { get; internal set; }
+
     /// <summary>Halo width on each side of a stroke, in pixels of this scene.</summary>
     public double HaloWidth => ShapeStyle.HaloWidthDip * DpiScale;
 
@@ -44,7 +50,7 @@ public sealed class Scene(
     public double HatchStep => 8 * DpiScale;
 
     /// <summary>Whether <paramref name="shape"/> gets a halo (a per-shape style choice).</summary>
-    public static bool HasHalo(Shape shape) => shape.Style.Halo;
+    public static bool HasHalo(Shape shape) => shape.Style.Halo && shape is not HighlighterShape;
 
     /// <summary>Everything drawn for a shape, including its halo.</summary>
     public RectD OuterBounds(Shape shape)
@@ -60,13 +66,15 @@ public sealed class Scene(
     public Shape? Find(Guid id) => _shapes.FirstOrDefault(s => s.Id == id);
 
     /// <summary>
-    /// Drawing order: text labels, leaders and dimensions always on top of the other marks, so they are never covered
-    /// (SPEC §3); otherwise the order they were added in.
+    /// Drawing order: highlighter strokes under everything, text labels, leaders and dimensions on top of the other
+    /// marks, so they are never covered (SPEC §3); within each layer the order they were added in.
     /// </summary>
     public static IEnumerable<Shape> InDrawOrder(IEnumerable<Shape> shapes)
     {
         var list = shapes as IReadOnlyList<Shape> ?? shapes.ToList();
-        return list.Where(s => !IsOnTop(s)).Concat(list.Where(IsOnTop));
+        return list.Where(s => s is HighlighterShape)
+            .Concat(list.Where(s => s is not HighlighterShape && !IsOnTop(s)))
+            .Concat(list.Where(IsOnTop));
     }
 
     private static bool IsOnTop(Shape shape) => shape is TextShape or LeaderShape or DimensionShape;
@@ -80,7 +88,10 @@ public sealed class Scene(
     public PixelRect CanvasBounds() => CanvasBoundsFor(_shapes);
 
     /// <summary>Canvas bounds as if the scene held <paramref name="shapes"/> (used for live previews).</summary>
-    public PixelRect CanvasBoundsFor(IEnumerable<Shape> shapes)
+    public PixelRect CanvasBoundsFor(IEnumerable<Shape> shapes) => Frame ?? AutoCanvasFor(shapes);
+
+    /// <summary>The automatic canvas: the screenshot, grown where shapes go past it.</summary>
+    public PixelRect AutoCanvasFor(IEnumerable<Shape> shapes)
     {
         double left = 0, top = 0, right = ImageWidth, bottom = ImageHeight;
         foreach (var shape in shapes)

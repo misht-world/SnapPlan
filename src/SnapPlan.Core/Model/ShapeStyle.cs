@@ -15,7 +15,10 @@ public enum LeaderEnd
     Arrow,
 }
 
-/// <summary>How a line is drawn (SPEC §4): solid, dashed, dotted, dash-arrows "–> –>", chevrons "&gt;&gt;&gt;".</summary>
+/// <summary>
+/// How a line is drawn (SPEC §4): solid, dashed, dotted, dash-arrows "–> –>", chevrons "&gt;&gt;&gt;", or a revision-cloud
+/// edge (closed shapes only: rectangles, ellipses, outlines; elsewhere it is drawn solid).
+/// </summary>
 public enum LinePattern
 {
     Solid,
@@ -23,6 +26,7 @@ public enum LinePattern
     Dotted,
     DashArrows,
     Chevrons,
+    Cloud,
 }
 
 /// <summary>What closes the ends of a dimension line (SPEC §3.7).</summary>
@@ -61,7 +65,8 @@ public sealed record ShapeStyle(
     LeaderEnd LeaderEnd = LeaderEnd.Dot,
     FillKind Fill = FillKind.None,
     double FillOpacity = ShapeStyle.DefaultFillOpacity,
-    DimensionEnd DimensionEnd = DimensionEnd.Tick)
+    DimensionEnd DimensionEnd = DimensionEnd.Tick,
+    double CloudArc = CloudShape.ArcLengthDip)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");
@@ -84,7 +89,11 @@ public sealed record ShapeStyle(
 
     /// <summary>The default style for a capture made on a monitor with the given DPI scale: red, 2 px, solid, white halo.</summary>
     public static ShapeStyle Default(double dpiScale) =>
-        new(DefaultColor, DefaultWidthDip * dpiScale, LinePattern.Solid, Halo: true, HaloWhite, FontSize: DefaultFontSizeDip * dpiScale);
+        new(DefaultColor, DefaultWidthDip * dpiScale, LinePattern.Solid, Halo: true, HaloWhite, FontSize: DefaultFontSizeDip * dpiScale,
+            CloudArc: CloudShape.ArcLengthDip * dpiScale);
+
+    /// <summary>True when a closed shape draws its edge as a revision cloud (arcs <see cref="CloudArc"/> pixels long).</summary>
+    public bool CloudEdge => Line == LinePattern.Cloud;
 
     /// <summary>Dash pattern in pixels (dash, gap), proportional to the width (SPEC §4); null when solid.</summary>
     public IReadOnlyList<double>? DashPattern => Line == LinePattern.Dashed ? [4 * Width, 3 * Width] : null;

@@ -4,8 +4,9 @@ using SnapPlan.Core.Rendering;
 namespace SnapPlan.Core.Model;
 
 /// <summary>
-/// A text label (SPEC §3.5): multi-line text with its top-left at <see cref="Position"/>, optionally on a white
-/// plate. <see cref="Size"/> is the measured text block (by the App's <see cref="ITextMeasurer"/>), stored so Core
+/// A text label (SPEC §3.5): multi-line text placed at <see cref="Position"/> — the top of its left edge, centre or
+/// right edge, by the style's <see cref="TextAlign"/> (so typing grows the block away from that point) — optionally on
+/// a white plate. <see cref="Size"/> is the measured text block (by the App's <see cref="ITextMeasurer"/>), stored so Core
 /// can do bounds and hit testing without fonts. Moved by dragging; sized by the font size in the style.
 /// </summary>
 public sealed record TextShape(Guid Id, ShapeStyle Style, PointD Position, string Text, SizeD Size) : Shape(Id, Style)
@@ -16,13 +17,21 @@ public sealed record TextShape(Guid Id, ShapeStyle Style, PointD Position, strin
     /// <summary>Gap between the text and the plate edge.</summary>
     public double Padding => TextFrame.Padding(Style);
 
-    public RectD Frame => TextFrame.Frame(Position, Size, Style);
+    /// <summary>Top-left of the text block (the letters, inside the plate padding).</summary>
+    public PointD TextOrigin => Style.Align switch
+    {
+        TextAlign.Center => new PointD(Position.X - Size.Width / 2, Position.Y),
+        TextAlign.Right => new PointD(Position.X - Size.Width, Position.Y),
+        _ => Position,
+    };
+
+    public RectD Frame => TextFrame.Frame(TextOrigin, Size, Style);
 
     public override RectD Bounds => Frame;
 
     public override RectD VisualBounds => Frame;
 
-    public override IReadOnlyList<ShapePart> Parts => TextFrame.Parts(Position, Text, Size, Style);
+    public override IReadOnlyList<ShapePart> Parts => TextFrame.Parts(TextOrigin, Text, Size, Style, Style.Align);
 
     public override IReadOnlyList<PointD> Handles => [];
 
@@ -62,13 +71,13 @@ public static class TextFrame
         return text.Length == 0 ? size with { Width = 0 } : size;
     }
 
-    public static IReadOnlyList<ShapePart> Parts(PointD position, string text, SizeD size, ShapeStyle style)
+    public static IReadOnlyList<ShapePart> Parts(PointD position, string text, SizeD size, ShapeStyle style, TextAlign align = TextAlign.Left)
     {
         var parts = new List<ShapePart>(2);
         if (style.Plate)
             parts.Add(new FillPart(PathGeometry.Rectangle(Frame(position, size, style)), ShapeStyle.PlateColor, Outlined: false) { TakesHalo = false });
         if (text.Length > 0)
-            parts.Add(new TextPart(text, position, style.FontFamily, style.FontSize));
+            parts.Add(new TextPart(text, position, style.FontFamily, style.FontSize, align, size.Width));
         return parts;
     }
 }

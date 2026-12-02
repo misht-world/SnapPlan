@@ -28,5 +28,6 @@ public sealed record FillPart(PathGeometry Path, Color32? Color = null, bool Out
 /// Text drawn by the renderer (fonts are the renderer's business). Its halo is built by the renderer from the
 /// glyph outlines — the one exception to "Core gives the outline path" (CLAUDE.md).
 /// </summary>
-public sealed record TextPart(string Text, PointD Origin, string FontFamily, double FontSize)
+/// <paramref name="Width"/> is the measured block width; <paramref name="Align"/> places each line inside it.
+public sealed record TextPart(string Text, PointD Origin, string FontFamily, double FontSize, TextAlign Align = TextAlign.Left, double Width = 0)
     : ShapePart(new PathGeometry([]));

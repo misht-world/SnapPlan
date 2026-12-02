@@ -137,6 +137,7 @@ public sealed record StyleSettings
     public string Fill { get; init; } = D.Fill.ToString();
     public double FillOpacity { get; init; } = D.FillOpacity;
     public string DimensionEnd { get; init; } = D.DimensionEnd.ToString();
+    public string Align { get; init; } = D.Align.ToString();
 
     public static StyleSettings From(StyleDip s) => new()
     {
@@ -154,6 +155,7 @@ public sealed record StyleSettings
         Fill = s.Fill.ToString(),
         FillOpacity = Math.Round(s.FillOpacity, 2),
         DimensionEnd = s.DimensionEnd.ToString(),
+        Align = s.Align.ToString(),
     };
 
     public StyleDip ToStyleDip() => new(
@@ -170,7 +172,8 @@ public sealed record StyleSettings
         ParseEnum(LeaderEnd, D.LeaderEnd),
         ParseEnum(Fill, D.Fill),
         double.IsFinite(FillOpacity) ? Math.Clamp(FillOpacity, 0, 1) : D.FillOpacity,
-        ParseEnum(DimensionEnd, D.DimensionEnd));
+        ParseEnum(DimensionEnd, D.DimensionEnd),
+        ParseEnum(Align, D.Align));
 
     private static T ParseEnum<T>(string? text, T fallback) where T : struct, Enum =>
         Enum.TryParse<T>(text, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : fallback;

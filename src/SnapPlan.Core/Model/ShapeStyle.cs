@@ -38,6 +38,17 @@ public enum DimensionEnd
     Dot,
 }
 
+/// <summary>
+/// Alignment of a text label (SPEC §3.5): its lines inside the block, and which point of the block sits where it was
+/// placed (left edge, centre, right edge).
+/// </summary>
+public enum TextAlign
+{
+    Left,
+    Center,
+    Right,
+}
+
 /// <summary>Fill of closed shapes (SPEC §3.4): none, semi-transparent solid, or ANSI31 hatch.</summary>
 public enum FillKind
 {
@@ -66,7 +77,8 @@ public sealed record ShapeStyle(
     FillKind Fill = FillKind.None,
     double FillOpacity = ShapeStyle.DefaultFillOpacity,
     DimensionEnd DimensionEnd = DimensionEnd.Tick,
-    double CloudArc = SnapPlan.Core.Model.CloudEdge.ArcLengthDip)
+    double CloudArc = SnapPlan.Core.Model.CloudEdge.ArcLengthDip,
+    TextAlign Align = TextAlign.Left)
 {
     /// <summary>Default annotation red (SPEC §4).</summary>
     public static readonly Color32 DefaultColor = Color32.FromHex("#D92D20");

@@ -117,3 +117,37 @@ public class OutlineVertexTests
         Assert.Empty(open.InsertHandles);
     }
 }
+
+public class TextAlignTests
+{
+    private static TextShape Label(TextAlign align) =>
+        TextShape.Create(ShapeStyle.Default(1) with { FontSize = 10, Align = align }, new PointD(100, 50), "abcd", new FakeMeasurer());
+
+    [Fact]
+    public void Placed_point_is_the_left_edge_centre_or_right_edge()
+    {
+        // FakeMeasurer: 4 letters × 6 = 24 wide.
+        Assert.Equal(new PointD(100, 50), Label(TextAlign.Left).TextOrigin);
+        Assert.Equal(new PointD(88, 50), Label(TextAlign.Center).TextOrigin);
+        Assert.Equal(new PointD(76, 50), Label(TextAlign.Right).TextOrigin);
+        Assert.Equal(100, Label(TextAlign.Center).Frame.Center.X, 9);
+    }
+
+    [Fact]
+    public void Text_part_carries_the_alignment_and_block_width()
+    {
+        var part = Label(TextAlign.Right).Parts.OfType<SnapPlan.Core.Rendering.TextPart>().Single();
+        Assert.Equal(TextAlign.Right, part.Align);
+        Assert.Equal(24, part.Width, 9);
+        Assert.Equal(new PointD(76, 50), part.Origin);
+    }
+
+    [Fact]
+    public void Alignment_is_remembered()
+    {
+        var p = SnapPlan.Core.Settings.EditorPreferences.Default
+            .WithStyle(ShapeKind.Text, ShapeStyle.Default(1) with { Align = TextAlign.Center }, 1);
+        var back = new SnapPlan.Core.Settings.AppSettings().WithPreferences(p).ToPreferences();
+        Assert.Equal(TextAlign.Center, back.StyleFor(ShapeKind.Text, 1).Align);
+    }
+}

@@ -98,7 +98,7 @@ public static class SceneRenderer
                     break;
                 case TextPart text:
                     renderer.DrawText(text.Text, text.Origin, text.FontFamily, text.FontSize, style.Color,
-                        halo ? style.HaloColor : null, scene.HaloWidth);
+                        halo ? style.HaloColor : null, scene.HaloWidth, text.Align, text.Width);
                     break;
             }
         }

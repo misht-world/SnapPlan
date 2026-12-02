@@ -27,9 +27,10 @@ public interface IRenderer
     /// <summary>
     /// Draws (possibly multi-line) text with its top-left at <paramref name="origin"/>. With a
     /// <paramref name="haloColor"/>, first strokes the glyph outlines <paramref name="haloWidth"/> wide on each side.
-    /// Measurement must match <see cref="ITextMeasurer"/>.
+    /// Measurement must match <see cref="ITextMeasurer"/>. Lines are aligned by <paramref name="align"/> inside a block
+    /// <paramref name="width"/> wide (the measured width).
     /// </summary>
-    void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth);
+    void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth, TextAlign align, double width);
 
     void PushClip(RectD rect);
 

@@ -19,6 +19,15 @@ internal enum StyleKinds
     Fill = 8,
     Text = 16,
     Dimension = 32,
+
+    /// <summary>Highlighter widths (12/20/28) instead of line widths.</summary>
+    Marker = 64,
+
+    /// <summary>Halo on/off and colour (every kind except the highlighter).</summary>
+    Halo = 128,
+
+    /// <summary>Closed shapes that can take the cloud-edge line type (rectangle, ellipse, outline).</summary>
+    CloudEdge = 256,
 }
 
 /// <summary>
@@ -39,6 +48,7 @@ internal sealed class StylePanel
         ("Black", Color32.FromHex("#111111")),
         ("Gray", Color32.FromHex("#7A7A7A")),
         ("White", Color32.FromHex("#FFFFFF")),
+        ("Yellow", HighlighterShape.DefaultColor),
     ];
 
     private readonly Dictionary<Color32, ToggleButton> _colors = [];
@@ -146,6 +156,17 @@ internal sealed class StylePanel
             _widths[width] = button;
             Group(row, StyleKinds.Lines, button);
         }
+        // Highlighter widths.
+        Group(row, StyleKinds.Marker, Chrome.Separator(20));
+        foreach (double width in HighlighterShape.WidthsDip)
+        {
+            var bar = new Border { Width = 16, Height = width / 2.5, CornerRadius = new CornerRadius(width / 5), Opacity = 0.6 };
+            var button = Toggle(Strings.LineWidth(width), 28, bar);
+            bar.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding(nameof(Control.Foreground)) { Source = button });
+            button.Click += (_, _) => WidthPicked?.Invoke(width);
+            _widths[width] = button;
+            Group(row, StyleKinds.Marker, button);
+        }
         // Line type: one button (current type + ▾) opening a flyout with the five types.
         var lineButton = new Button
         {
@@ -248,15 +269,15 @@ internal sealed class StylePanel
         _plate.Click += (_, _) => PlateToggled?.Invoke(_plate.IsChecked == true);
         Group(row, StyleKinds.Text, _plate);
 
-        // Halo (every shape).
-        row.Children.Add(Chrome.Separator(20));
+        // Halo (every kind except the highlighter).
+        Group(row, StyleKinds.Halo, Chrome.Separator(20));
         _halo = IconToggle(Icons.Halo, Strings.HaloToggle);
         _halo.Click += (_, _) => HaloToggled?.Invoke(_halo.IsChecked == true);
-        row.Children.Add(_halo);
+        Group(row, StyleKinds.Halo, _halo);
         _haloWhite = HaloSwatch(ShapeStyle.HaloWhite, Strings.HaloWhite);
         _haloBlack = HaloSwatch(ShapeStyle.HaloBlack, Strings.HaloBlack);
-        row.Children.Add(_haloWhite);
-        row.Children.Add(_haloBlack);
+        Group(row, StyleKinds.Halo, _haloWhite);
+        Group(row, StyleKinds.Halo, _haloBlack);
 
         _delete = Chrome.IconButton(Icons.Delete, Strings.Delete, 30, 30, 18);
         _delete.Margin = new Thickness(4, 0, 0, 0);
@@ -325,6 +346,8 @@ internal sealed class StylePanel
             button.IsChecked = Math.Abs(width - widthDip) < 0.01;
         foreach (var (line, button) in _lines)
             button.IsChecked = line == style.Line;
+        // The cloud edge only makes sense on closed shapes (not on the cloud itself).
+        _lines[LinePattern.Cloud].Visibility = kinds.HasFlag(StyleKinds.CloudEdge) ? Visibility.Visible : Visibility.Collapsed;
         _lineIcon.Child = Chrome.IconPath(LineIcon(style.Line), null, 20);
         foreach (var (head, button) in _heads)
             button.IsChecked = head == style.Head;
@@ -364,6 +387,7 @@ internal sealed class StylePanel
         LinePattern.Dotted => Icons.LineDotted,
         LinePattern.DashArrows => Icons.LineDashArrows,
         LinePattern.Chevrons => Icons.LineChevrons,
+        LinePattern.Cloud => Icons.LineCloud,
         _ => Icons.LineSolid,
     };
 

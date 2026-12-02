@@ -68,6 +68,7 @@ internal static class Strings
     public const string ToolArrow = "Arrow (A)";
     public const string ToolLeader = "Leader (L)";
     public const string ToolDimension = "Dimension (D)";
+    public const string ToolHighlighter = "Highlighter (M)";
     public const string ToolCloud = "Revision cloud (C)";
     public const string ToolFill = "Filled outline (F)";
     public const string ToolText = "Text (T)";
@@ -100,6 +101,7 @@ internal static class Strings
         SnapPlan.Core.Model.LinePattern.Dotted => "Dotted",
         SnapPlan.Core.Model.LinePattern.DashArrows => "Dashes with arrows",
         SnapPlan.Core.Model.LinePattern.Chevrons => "Chevrons",
+        SnapPlan.Core.Model.LinePattern.Cloud => "Cloud edge",
         _ => "Solid",
     };
     public const string CustomColor = "Custom colour";

@@ -28,6 +28,8 @@ internal static class Icons
     public const string LineDotted = "M3.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M8.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M13.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
     public const string LineDashArrows = "M2 12h7M7 10l2 2-2 2M13 12h7M18 10l2 2-2 2";
     public const string LineChevrons = "M4 9l3 3-3 3M10 9l3 3-3 3M16 9l3 3-3 3";
+    public const string LineCloud = "M3 14a3 3 0 0 1 6 0a3 3 0 0 1 6 0a3 3 0 0 1 6 0";
+    public const string Highlighter = "M14.5 4.5l5 5-8 8h-5v-5zM4 20.5h9";
     public const string LeaderDot = "M3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8.5 12H20";
     public const string LeaderArrow = "M3 12l7-4v8zM10 12h10";
     public const string Dimension = "M4 6v12M20 6v12M3 15.5h5.5M15.5 15.5H21M2.5 17.5l3-4M18.5 17.5l3-4M10.5 15.5h3";

@@ -4,7 +4,9 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using SnapPlan.App.Editor.Tools;
 using SnapPlan.App.Rendering;
+using SnapPlan.Core.Commands;
 using SnapPlan.Core.Geometry;
+using SnapPlan.Core.Model;
 using SnapPlan.Core.Rendering;
 using Pen = System.Windows.Media.Pen;
 
@@ -22,6 +24,16 @@ internal sealed class CanvasView : FrameworkElement
     private static readonly Pen SelectionPen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(47, 111, 222)), 1) { DashStyle = new DashStyle([4, 3], 0) });
     private static readonly Pen HandlePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(47, 111, 222)), 1.2));
     private static readonly Pen CanvasEdgePen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)), 1));
+
+    // Crop / extend handles: pills in the middle of each canvas side (SPEC §4б).
+    private const double FrameHandleLengthDip = 26;
+    private const double FrameHandleThicknessDip = 6;
+    private const double FrameHandleReachDip = 5;
+    private static readonly Pen FrameHandlePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80)), 1));
+
+    private FrameSide? _frameDrag;
+    private PixelRect _frameStart;
+    private PixelRect? _framePreview;
 
     private const double AutoPanZoneDip = 16;
     private const double AutoPanMaxStepDip = 24;
@@ -62,7 +74,7 @@ internal sealed class CanvasView : FrameworkElement
     public Func<Vector, bool>? CanAutoPan { get; set; }
 
     /// <summary>Canvas area as currently drawn (with previews), in scene pixels.</summary>
-    public PixelRect CurrentCanvas => _session.Scene.CanvasBoundsFor(_session.VisibleShapes.Concat(_session.Ghosts));
+    public PixelRect CurrentCanvas => _framePreview ?? _session.Scene.CanvasBoundsFor(_session.VisibleShapes.Concat(_session.Ghosts));
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -71,7 +83,7 @@ internal sealed class CanvasView : FrameworkElement
         dc.DrawRectangle(Pasteboard, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
         var shapes = _session.VisibleShapes.ToList();
-        var canvas = _session.Scene.CanvasBoundsFor(shapes.Concat(_session.Ghosts));
+        var canvas = _framePreview ?? _session.Scene.CanvasBoundsFor(shapes.Concat(_session.Ghosts));
 
         dc.PushTransform(new MatrixTransform(View.Matrix));
         var renderer = new WpfRenderer(dc, _session.Image);
@@ -90,6 +102,39 @@ internal sealed class CanvasView : FrameworkElement
 
         DrawSelection(dc, shapes);
         Tool?.RenderOverlay(dc, View);
+        if (Tool is not { IsBusy: true })
+            DrawFrameHandles(dc, canvas);
+    }
+
+    private void DrawFrameHandles(DrawingContext dc, PixelRect canvas)
+    {
+        foreach (var side in Enum.GetValues<FrameSide>())
+            dc.DrawRoundedRectangle(Brushes.White, FrameHandlePen, FrameHandleRect(canvas, side), 3, 3);
+    }
+
+    /// <summary>The pill of a side's handle, in view coordinates, centred on the side.</summary>
+    private Rect FrameHandleRect(PixelRect canvas, FrameSide side)
+    {
+        var c = View.ToView(CanvasFrame.Handle(canvas, side));
+        bool vertical = side is FrameSide.Left or FrameSide.Right;
+        double w = vertical ? FrameHandleThicknessDip : FrameHandleLengthDip;
+        double h = vertical ? FrameHandleLengthDip : FrameHandleThicknessDip;
+        return new Rect(c.X - w / 2, c.Y - h / 2, w, h);
+    }
+
+    private FrameSide? FrameHandleAt(Point pos)
+    {
+        if (Tool is { IsBusy: true })
+            return null;
+        var canvas = CurrentCanvas;
+        foreach (var side in Enum.GetValues<FrameSide>())
+        {
+            var r = FrameHandleRect(canvas, side);
+            r.Inflate(FrameHandleReachDip, FrameHandleReachDip);
+            if (r.Contains(pos))
+                return side;
+        }
+        return null;
     }
 
     private void DrawSelection(DrawingContext dc, List<SnapPlan.Core.Model.Shape> shapes)
@@ -129,6 +174,21 @@ internal sealed class CanvasView : FrameworkElement
         }
         if (e.ChangedButton != MouseButton.Left || Tool is null)
             return;
+        if (FrameHandleAt(pos) is { } side)
+        {
+            e.Handled = true;
+            if (e.ClickCount == 2)
+            {
+                // Double click: back to the automatic canvas (screenshot plus marks).
+                if (_session.Scene.Frame is not null)
+                    _session.Execute(new SetFrameCommand(null));
+                return;
+            }
+            _frameDrag = side;
+            _frameStart = CurrentCanvas;
+            CaptureMouse();
+            return;
+        }
         CaptureMouse();
         _dragStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         _dragFrames = 0;
@@ -146,9 +206,20 @@ internal sealed class CanvasView : FrameworkElement
             _panFrom = pos;
             return;
         }
+        if (_frameDrag is { } dragged)
+        {
+            _framePreview = CanvasFrame.MoveSide(_frameStart, dragged, View.ToScene(pos));
+            _session.Invalidate(); // repaint, and let the window grow when the canvas is extended
+            return;
+        }
         if (Tool is null)
             return;
         var p = View.ToScene(pos);
+        if (!Tool.IsBusy && FrameHandleAt(pos) is { } hover)
+        {
+            Cursor = hover is FrameSide.Left or FrameSide.Right ? Cursors.SizeWE : Cursors.SizeNS;
+            return;
+        }
         if (Tool.IsBusy)
         {
             Tool.PointerMove(p, Keyboard.Modifiers);
@@ -181,6 +252,18 @@ internal sealed class CanvasView : FrameworkElement
         }
         if (e.ChangedButton != MouseButton.Left)
             return;
+        if (_frameDrag is not null)
+        {
+            var frame = _framePreview;
+            _frameDrag = null;
+            _framePreview = null;
+            ReleaseOwnCapture();
+            if (frame is { } f && f != _frameStart)
+                _session.Execute(new SetFrameCommand(f)); // one undo step per drag
+            else
+                _session.Invalidate();
+            return;
+        }
         if (Tool is not { IsBusy: true } tool)
         {
             // A click the tool finished on press (Shift+click toggle, double click): just let the mouse go.
@@ -199,6 +282,12 @@ internal sealed class CanvasView : FrameworkElement
     {
         base.OnLostMouseCapture(e);
         _panFrom = null;
+        if (!_releasingCapture && _frameDrag is not null)
+        {
+            _frameDrag = null;
+            _framePreview = null;
+            _session.Invalidate();
+        }
         // Only a capture taken away from us (Alt+Tab, a dialog) aborts the tool. Releasing it ourselves after a
         // click must not: click-by-click tools (contour, cloud) stay busy between clicks.
         if (!_releasingCapture && Tool is { IsBusy: true } tool)

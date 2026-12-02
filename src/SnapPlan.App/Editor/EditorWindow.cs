@@ -77,11 +77,12 @@ internal sealed class EditorWindow : Window
         var arrow = new DragShapeTool(_session, _view, ShapeKind.Arrow, (st, a, b, sh) => ArrowShape.FromDrag(st, a, b, sh, _session.ArrowBend));
         var leader = new LeaderTool(_session, _view);
         var dimension = new DimensionTool(_session, _view);
+        var highlighter = new HighlighterTool(_session, _view);
         var text = new TextTool(_session);
         var contour = new PolygonTool(_session, _view, ShapeKind.Contour, (st, pts) => new PolygonShape(Guid.NewGuid(), st, pts));
         var cloud = new PolygonTool(_session, _view, ShapeKind.Cloud, (st, pts) => new CloudShape(Guid.NewGuid(), st, pts, CloudShape.ArcLengthDip * dpi));
         _selectTool = select;
-        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.C] = cloud, [Key.D] = dimension };
+        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.C] = cloud, [Key.D] = dimension, [Key.M] = highlighter };
         _text = new TextEditController(_session, _view, _overlay);
         _session.TextEditing = _text;
         _text.Ended += UpdateStylePanel;
@@ -97,6 +98,7 @@ internal sealed class EditorWindow : Window
             new(Icons.Rectangle, Strings.ToolRectangle, rectangle),
             new(Icons.Ellipse, Strings.ToolEllipse, ellipse),
             new(Icons.Dimension, Strings.ToolDimension, dimension),
+            new(Icons.Highlighter, Strings.ToolHighlighter, highlighter),
         ]);
         WireToolbar();
         WireStylePanel();
@@ -594,11 +596,13 @@ internal sealed class EditorWindow : Window
     /// <summary>Which groups of the style panel apply to a kind of mark.</summary>
     private static StyleKinds PanelKinds(ShapeKind kind) => kind switch
     {
-        ShapeKind.Arrow => StyleKinds.Lines | StyleKinds.Arrow,
-        ShapeKind.Leader => StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
-        ShapeKind.Text => StyleKinds.Text,
-        ShapeKind.Dimension => StyleKinds.Lines | StyleKinds.Dimension | StyleKinds.Text,
-        _ => StyleKinds.Lines | StyleKinds.Fill,
+        ShapeKind.Highlighter => StyleKinds.Marker,
+        ShapeKind.Arrow => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Arrow,
+        ShapeKind.Leader => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
+        ShapeKind.Text => StyleKinds.Halo | StyleKinds.Text,
+        ShapeKind.Dimension => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Dimension | StyleKinds.Text,
+        ShapeKind.Cloud => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Fill,
+        _ => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Fill | StyleKinds.CloudEdge,
     };
 
     private void PlaceStylePanel(Rect? anchor)

@@ -49,6 +49,7 @@ internal sealed class EditorWindow : Window
     private EditorPreferences _preferences;
     private bool _closingConfirmed;
     private bool _savedUnchanged;
+    private ITool? _lastDrawingTool;
     private bool _copying;
 
     public EditorWindow(CapturedArea area, EditorPreferences preferences, Action<EditorPreferences> remember, Action<ExportedImage, IntPtr> copy)
@@ -71,7 +72,7 @@ internal sealed class EditorWindow : Window
         Closed += (_, _) => AppThemes.Changed -= OnThemeChanged;
 
         var select = new SelectTool(_session, _view);
-        var rectangle = new DragShapeTool(_session, _view, ShapeKind.Rectangle, (st, a, b, sh) => RectangleShape.FromDrag(st, a, b, sh));
+        var rectangle = new RectangleTool(_session, _view);
         var ellipse = new DragShapeTool(_session, _view, ShapeKind.Ellipse, (st, a, b, sh) => EllipseShape.FromDrag(st, a, b, sh));
         // New arrows repeat the bend of the last arrow the user shaped (or stay straight).
         var arrow = new DragShapeTool(_session, _view, ShapeKind.Arrow, (st, a, b, sh) => ArrowShape.FromDrag(st, a, b, sh, _session.ArrowBend));
@@ -80,9 +81,8 @@ internal sealed class EditorWindow : Window
         var highlighter = new HighlighterTool(_session, _view);
         var text = new TextTool(_session);
         var contour = new PolygonTool(_session, _view, ShapeKind.Contour, (st, pts) => new PolygonShape(Guid.NewGuid(), st, pts));
-        var cloud = new PolygonTool(_session, _view, ShapeKind.Cloud, (st, pts) => new CloudShape(Guid.NewGuid(), st, pts, CloudShape.ArcLengthDip * dpi));
         _selectTool = select;
-        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.C] = cloud, [Key.D] = dimension, [Key.M] = highlighter };
+        _tools = new() { [Key.V] = select, [Key.R] = rectangle, [Key.A] = arrow, [Key.E] = ellipse, [Key.L] = leader, [Key.T] = text, [Key.F] = contour, [Key.D] = dimension, [Key.M] = highlighter };
         _text = new TextEditController(_session, _view, _overlay);
         _session.TextEditing = _text;
         _text.Ended += UpdateStylePanel;
@@ -92,7 +92,6 @@ internal sealed class EditorWindow : Window
             new(Icons.Select, Strings.ToolSelect, select),
             new(Icons.Arrow, Strings.ToolArrow, arrow),
             new(Icons.Leader, Strings.ToolLeader, leader),
-            new(Icons.Cloud, Strings.ToolCloud, cloud),
             new(Icons.Fill, Strings.ToolFill, contour),
             new(Icons.Text, Strings.ToolText, text),
             new(Icons.Rectangle, Strings.ToolRectangle, rectangle),
@@ -141,6 +140,7 @@ internal sealed class EditorWindow : Window
         // After drawing, go straight to editing the new shape; the next one starts from the toolbar or its key.
         _session.ShapeCreated += _ => SetTool(_selectTool, clearSelection: false);
         _canvas.CanAutoPan = CanAutoPan;
+        _canvas.RightClicked += OnRightClick;
         // A click on the canvas while typing finishes the text (and is not passed on).
         _canvas.PreviewMouseDown += (_, e) => { if (_text.IsActive) { _text.Commit(); e.Handled = true; } };
         root.SizeChanged += (_, _) => UpdateStylePanel();
@@ -309,10 +309,33 @@ internal sealed class EditorWindow : Window
     {
         _canvas.Tool?.Cancel();
         _canvas.Tool = tool;
+        if (tool.Kind is not null)
+            _lastDrawingTool = tool;
         if (tool == _selectTool && clearSelection)
             _session.ClearSelection(); // Picking Select (button or V) starts from a clean selection.
         UpdateToolbar();
         UpdateStylePanel();
+    }
+
+    /// <summary>
+    /// Right click (SPEC §5): finishes what is being built (closes an outline); otherwise goes back to the last drawing
+    /// tool, AutoCAD style, dropping the selection (after drawing, the new mark is selected automatically).
+    /// </summary>
+    private void OnRightClick()
+    {
+        if (_text.IsActive)
+            return;
+        if (_canvas.Tool is { IsBusy: true } busy)
+        {
+            if (!busy.Commit())
+                busy.Cancel();
+            return;
+        }
+        if (_lastDrawingTool is { } last && _canvas.Tool != last)
+        {
+            _session.ClearSelection();
+            SetTool(last, clearSelection: false);
+        }
     }
 
     private void DeleteSelection()
@@ -601,7 +624,6 @@ internal sealed class EditorWindow : Window
         ShapeKind.Leader => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
         ShapeKind.Text => StyleKinds.Halo | StyleKinds.Text,
         ShapeKind.Dimension => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Dimension | StyleKinds.Text,
-        ShapeKind.Cloud => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Fill,
         _ => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Fill | StyleKinds.CloudEdge,
     };
 

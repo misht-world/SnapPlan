@@ -70,6 +70,9 @@ internal sealed class CanvasView : FrameworkElement
 
     public Brush Pasteboard { get; set; } = Brushes.LightGray;
 
+    /// <summary>Right button pressed on the canvas: the window finishes a construction or repeats the last tool.</summary>
+    public event Action? RightClicked;
+
     /// <summary>Whether to auto-pan toward a direction while dragging near the edge (false while the window can still grow).</summary>
     public Func<Vector, bool>? CanAutoPan { get; set; }
 
@@ -149,6 +152,15 @@ internal sealed class CanvasView : FrameworkElement
         if (selected.Count != 1)
             return;
         var shape = selected[0];
+        // "+" in the middle of each outline edge: drag (or click) to add a vertex.
+        foreach (var plus in shape.InsertHandles)
+        {
+            var c = View.ToView(plus);
+            double r = HandleSizeDip / 2 + 0.5;
+            dc.DrawEllipse(Brushes.White, HandlePen, c, r, r);
+            dc.DrawLine(HandlePen, new Point(c.X - r + 2, c.Y), new Point(c.X + r - 2, c.Y));
+            dc.DrawLine(HandlePen, new Point(c.X, c.Y - r + 2), new Point(c.X, c.Y + r - 2));
+        }
         var handles = shape.Handles;
         for (int i = 0; i < handles.Count; i++)
         {
@@ -169,6 +181,12 @@ internal sealed class CanvasView : FrameworkElement
             _panFrom = pos;
             Cursor = Cursors.ScrollAll;
             CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+        if (e.ChangedButton == MouseButton.Right)
+        {
+            RightClicked?.Invoke();
             e.Handled = true;
             return;
         }

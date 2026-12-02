@@ -33,6 +33,7 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
     private bool _additive;
     private int _handle;
     private List<Shape> _originals = [];
+    private Shape? _resizeBase; // the shape whose handle is dragged (an outline with a just-inserted vertex, or the original)
     private List<Guid> _copyIds = [];
 
     public ShapeKind? Kind => null;
@@ -43,7 +44,7 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
 
     public Cursor CursorAt(PointD p)
     {
-        if (HandleAt(p) is not null)
+        if (HandleAt(p) is not null || InsertHandleAt(p) is not null)
             return Cursors.SizeAll;
         return session.HitTest(p, Tolerance) is not null ? Cursors.SizeAll : Cursors.Arrow;
     }
@@ -56,6 +57,14 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
             var straight = arrow.Straightened();
             session.Execute(new ReplaceShapesCommand([arrow], [straight]));
             session.NotifyArrowBent(straight);
+            _mode = Mode.Idle;
+            return;
+        }
+
+        // Double click on an outline vertex removes it (a triangle stays).
+        if (clickCount == 2 && HandleAt(p) is (var withVertex, int vertex) && withVertex.RemoveVertex(vertex) is { } fewer)
+        {
+            session.Execute(new ReplaceShapesCommand([withVertex], [fewer]));
             _mode = Mode.Idle;
             return;
         }
@@ -77,6 +86,20 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
             _mode = Mode.Resize;
             _handle = index;
             _originals = [shape];
+            _resizeBase = shape;
+            return;
+        }
+
+        // A "+" in the middle of an outline edge: a new vertex there, dragged right away (a click just adds it).
+        if (InsertHandleAt(p) is (var outline, int edge) && outline.InsertVertex(edge, outline.InsertHandles[edge]) is { } inserted)
+        {
+            _mode = Mode.Resize;
+            _handle = edge + 1;
+            _originals = [outline];
+            _resizeBase = inserted;
+            session.Preview[outline.Id] = inserted;
+            _moved = true;
+            session.Invalidate();
             return;
         }
 
@@ -109,7 +132,7 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
         switch (_mode)
         {
             case Mode.Resize:
-                session.Preview[_originals[0].Id] = _originals[0].MoveHandle(_handle, p, modifiers.HasFlag(ModifierKeys.Shift));
+                session.Preview[_originals[0].Id] = (_resizeBase ?? _originals[0]).MoveHandle(_handle, p, modifiers.HasFlag(ModifierKeys.Shift));
                 _moved = true;
                 break;
             case Mode.Move:
@@ -202,6 +225,22 @@ internal sealed class SelectTool(EditorSession session, ViewTransform view) : IT
             .Where(s => crossing ? window.IntersectsWith(s.VisualBounds) : window.Contains(s.VisualBounds))
             .Select(s => s.Id);
         session.Select(ids, add: _additive);
+    }
+
+    /// <summary>The "+" (add-vertex) handle of the single selected outline under <paramref name="p"/>, if any.</summary>
+    private (Shape Shape, int Edge)? InsertHandleAt(PointD p)
+    {
+        if (session.Selection.Count != 1)
+            return null;
+        var shape = session.SelectedShapes[0];
+        double tolerance = HandleToleranceDip * view.SceneUnitsPerDip;
+        var handles = shape.InsertHandles;
+        for (int i = 0; i < handles.Count; i++)
+        {
+            if (Math.Abs(handles[i].X - p.X) <= tolerance && Math.Abs(handles[i].Y - p.Y) <= tolerance)
+                return (shape, i);
+        }
+        return null;
     }
 
     /// <summary>The handle of the single selected shape under <paramref name="p"/>, if any.</summary>

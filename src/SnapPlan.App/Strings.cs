@@ -69,8 +69,7 @@ internal static class Strings
     public const string ToolLeader = "Leader (L)";
     public const string ToolDimension = "Dimension (D)";
     public const string ToolHighlighter = "Highlighter (M)";
-    public const string ToolCloud = "Revision cloud (C)";
-    public const string ToolFill = "Filled outline (F)";
+    public const string ToolFill = "Outline (F)";
     public const string ToolText = "Text (T)";
     public const string ToolRectangle = "Rectangle (R)";
     public const string ToolEllipse = "Ellipse (E)";

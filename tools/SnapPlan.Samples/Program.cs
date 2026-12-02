@@ -77,13 +77,14 @@ internal static class Program
 
             // Row 2: filled rectangle, ellipse, text, dimension.
             RectangleShape.FromDrag(red with { Color = Orange, Width = 2, Fill = FillKind.Solid, FillOpacity = 0.3 }, new PointD(40, 190), new PointD(190, 270), false),
-            EllipseShape.FromDrag(blue with { Width = 2 }, new PointD(240, 190), new PointD(390, 270), false),
-            TextShape.Create(red, new PointD(450, 215), "Text on a plate", measurer),
+            EllipseShape.FromDrag(blue with { Width = 2, Line = LinePattern.Cloud }, new PointD(240, 195), new PointD(390, 265), false),
+            HighlighterShape.Create(ShapeStyle.Default(1) with { Color = HighlighterShape.DefaultColor, Width = 20, Halo = false }, [new PointD(450, 228), new PointD(600, 228)], 0.5),
+            TextShape.Create(red with { Plate = false }, new PointD(455, 216), "Highlighted text", measurer),
             DimensionShape.Create(blue, new PointD(680, 260), new PointD(860, 260), new PointD(770, 220), DimensionAxis.Horizontal, "1200", default).Relayout(measurer),
         ];
 
         // Row 3: line types, as plain lines.
-        var lines = Enum.GetValues<LinePattern>()
+        var lines = Enum.GetValues<LinePattern>().Where(l => l != LinePattern.Cloud) // the cloud edge is shown on the ellipse
             .Select((line, i) => ArrowShape.FromDrag(red with { Line = line, Head = ArrowHead.None }, new PointD(40 + i * 168, 360), new PointD(180 + i * 168, 360), false))
             .ToArray();
 

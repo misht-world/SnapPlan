@@ -14,9 +14,9 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
 
 ### What gets copied
 
-![Every mark and the five line types](docs/images/marks.png)
+![Every mark and the line types](docs/images/marks.png)
 
-*Curved arrow, leader, revision cloud, ANSI31 hatch, semi-transparent fill, ellipse, text and dimension, then the line types: solid, dashed, dotted, dash-arrows and chevrons — exported exactly as Ctrl+C puts it on the clipboard.*
+*Curved arrow, leader, revision cloud, ANSI31 hatch, semi-transparent fill, an ellipse with a cloud edge, highlighted text and a dimension, then the line types: solid, dashed, dotted, dash-arrows and chevrons — exported exactly as Ctrl+C puts it on the clipboard.*
 
 ![The same marks in sketch mode](docs/images/sketch.png)
 
@@ -31,12 +31,13 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
   - **leader** with a dot or arrow and a text note that stays attached;
   - **revision cloud** with equal outward arcs;
   - **outline**, **rectangle** and **ellipse** with semi-transparent fill or **ANSI31 hatch**;
-  - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>;
+  - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>; rectangles, ellipses and outlines can take a **cloud edge**;
+  - **highlighter**: a translucent freehand stroke under everything (Shift for a straight one);
   - **text** on a white plate or with an outline;
   - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, arrows or dots and your own text in a break of the line.
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
 - **Sketch mode:** a hand-drawn look that never jumps around.
-- **Canvas grows** when marks go past the screenshot, filled with white, a dot grid, a line grid, light gray or dark.
+- **Canvas grows** when marks go past the screenshot, filled with white, a dot grid, a line grid, light gray or dark. **Crop or extend** it with the handles in the middle of each side (double-click one to go back to automatic).
 - Every action can be undone (Ctrl+Z / Ctrl+Y). Each kind of mark remembers its own style (colour, line, fonts, fill); new arrows repeat your last bend.
 - Copies **PNG** and **DIB** to the clipboard, so modern and old apps both get the image.
 
@@ -52,7 +53,7 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 |---|---|
 | Ctrl+Shift+W | Capture (change it in Settings) |
 | V | Select / move (picking it clears the selection) |
-| A · L · C · F · T · R · E · D | Arrow · Leader · Cloud · Filled outline · Text · Rectangle · Ellipse · Dimension |
+| A · L · C · F · T · R · E · D · M | Arrow · Leader · Cloud · Filled outline · Text · Rectangle · Ellipse · Dimension · Highlighter |
 | Shift | Square / circle / rectangular cloud and outline; 15° steps for arrows |
 | H | Halo on/off for the selection (or new marks) |
 | B | Fade the screenshot |

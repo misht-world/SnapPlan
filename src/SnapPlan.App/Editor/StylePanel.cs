@@ -234,6 +234,7 @@ internal sealed class StylePanel
         {
             (DimensionEnd.Tick, Icons.DimTick, Strings.DimensionTick),
             (DimensionEnd.Arrow, Icons.DimArrow, Strings.DimensionArrow),
+            (DimensionEnd.OpenArrow, Icons.DimOpenArrow, Strings.DimensionOpenArrow),
             (DimensionEnd.Dot, Icons.DimDot, Strings.DimensionDot),
         })
         {

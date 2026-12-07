@@ -78,7 +78,7 @@ internal static class Strings
     public const string ComingSoon = " — coming soon";
     public const string Undo = "Undo (Ctrl+Z)";
     public const string Copy = "Copy";
-    public const string CopyTip = "Copy to clipboard and close (Ctrl+C)";
+    public const string CopyTip = "Copy to clipboard and close (Ctrl+C copies and keeps the editor open)";
     public const string SaveAs = "Save as…";
     public const string SaveAsTip = "Save as a PNG file (Ctrl+S)";
     public const string SaveFilter = "PNG image (*.png)|*.png";
@@ -114,6 +114,7 @@ internal static class Strings
     public const string LeaderArrow = "Arrow at the anchor";
     public const string DimensionTick = "Ticks at the ends";
     public const string DimensionArrow = "Arrows at the ends";
+    public const string DimensionOpenArrow = "Open arrows at the ends";
     public const string DimensionDot = "Dots at the ends";
     public const string FillSolid = "Semi-transparent fill";
     public const string FillHatch = "ANSI31 hatch";

@@ -71,6 +71,9 @@ public sealed record DimensionShape(
 
     public double DotRadius => 1.5 * Style.Width + 2;
 
+    /// <summary>Depth of an open "V" end relative to the head length; with equal sideways reach the tip is 90° (as arrows, SPEC §3.1).</summary>
+    public const double OpenDepthRatio = 0.6;
+
     /// <summary>A dimension from <paramref name="p1"/> to <paramref name="p2"/> whose line passes through <paramref name="at"/>.</summary>
     public static DimensionShape Create(ShapeStyle style, PointD p1, PointD p2, PointD at, DimensionAxis axis, string text, SizeD size)
     {
@@ -100,7 +103,7 @@ public sealed record DimensionShape(
     {
         get
         {
-            double reach = Math.Max(Math.Max(TickHalf, Overshoot), Style.DimensionEnd == DimensionEnd.Arrow ? HeadLength * 0.4 : DotRadius);
+            double reach = Math.Max(Math.Max(TickHalf, Overshoot), Style.DimensionEnd switch { DimensionEnd.Arrow => HeadLength * 0.4, DimensionEnd.OpenArrow => HeadLength * OpenDepthRatio, _ => DotRadius });
             var lines = Bound([P1, P2, D1, D2]).Inflate(reach);
             return TextGap() is { } frame ? lines.Union(frame) : lines;
         }
@@ -154,6 +157,12 @@ public sealed record DimensionShape(
                 case DimensionEnd.Dot:
                     parts.Add(new FillPart(Circle(d1, DotRadius)));
                     parts.Add(new FillPart(Circle(d2, DotRadius)));
+                    break;
+                case DimensionEnd.OpenArrow:
+                    // The dimension line runs to the tips; each "V" opens inward with a right angle at the tip.
+                    double depth = Math.Min(HeadLength, PointD.Distance(d1, d2) / 2) * OpenDepthRatio;
+                    parts.Add(new StrokePart(OpenHead(d1, u, n, depth), CanDash: false));
+                    parts.Add(new StrokePart(OpenHead(d2, u * -1, n, depth), CanDash: false));
                     break;
             }
             return WithText(parts);
@@ -255,6 +264,10 @@ public sealed record DimensionShape(
             pieces.Add((a + d * t1, b));
         return pieces;
     }
+
+    /// <summary>An open "V" with its tip at <paramref name="tip"/>, arms going back along <paramref name="back"/> at 45° each side.</summary>
+    private static PathGeometry OpenHead(PointD tip, PointD back, PointD normal, double depth) =>
+        PathGeometry.Polyline(tip + back * depth + normal * depth, tip, tip + back * depth - normal * depth);
 
     private static PathGeometry Arrowhead(PointD tip, PointD direction, PointD normal, double length)
     {

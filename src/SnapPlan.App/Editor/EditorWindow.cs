@@ -235,7 +235,7 @@ internal sealed class EditorWindow : Window
                 _canvas.Tool?.Commit();
                 break;
             case Key.C when ctrl:
-                Copy();
+                Copy(close: false);
                 break;
             case Key.S when ctrl:
                 SaveAs();
@@ -452,7 +452,11 @@ internal sealed class EditorWindow : Window
         _remember(preferences);
     }
 
-    private void Copy()
+    /// <summary>
+    /// Copies the picture to the clipboard with a short white flash (SPEC §2). Ctrl+C keeps the editor open; the Copy
+    /// button, pressed more deliberately, also closes it.
+    /// </summary>
+    private void Copy(bool close)
     {
         if (_copying)
             return;
@@ -469,10 +473,17 @@ internal sealed class EditorWindow : Window
             _copying = false;
             return;
         }
+        _savedUnchanged = true; // on the clipboard and not changed since: closing needs no question
         Flash(() =>
         {
-            _closingConfirmed = true;
-            Close();
+            if (close)
+            {
+                _closingConfirmed = true;
+                Close();
+                return;
+            }
+            _copying = false;
+            UpdateStylePanel();
         });
     }
 
@@ -740,7 +751,7 @@ internal sealed class EditorWindow : Window
                 },
             },
         };
-        copy.Click += (_, _) => Copy();
+        copy.Click += (_, _) => Copy(close: true);
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Children = { save, copy } };
         return Chrome.Floating(panel, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, 12, 12));

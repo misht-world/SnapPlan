@@ -36,6 +36,9 @@ public enum DimensionEnd
     Tick,
     Arrow,
     Dot,
+
+    /// <summary>Open "V" with a right angle at the tip, like the open arrowhead of arrows.</summary>
+    OpenArrow,
 }
 
 /// <summary>

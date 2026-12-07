@@ -34,6 +34,7 @@ internal static class Icons
     public const string Dimension = "M4 6v12M20 6v12M3 15.5h5.5M15.5 15.5H21M2.5 17.5l3-4M18.5 17.5l3-4M10.5 15.5h3";
     public const string DimTick = "M4 12h16M3 14.5l3-5M18 14.5l3-5";
     public const string DimArrow = "M3 12l5-3v6zM21 12l-5-3v6zM8 12h8";
+    public const string DimOpenArrow = "M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18";
     public const string DimDot = "M3 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 12h10";
     public const string Save = "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6";
     public const string FillSolid = "M4 4h16v16H4zM8 8h8v8H8zM10 10h4v4h-4z";

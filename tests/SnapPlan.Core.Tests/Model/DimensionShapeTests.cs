@@ -89,6 +89,28 @@ public class DimensionShapeTests
     }
 
     [Fact]
+    public void Open_arrows_are_right_angled_vees_opening_inward_with_the_line_to_the_tips()
+    {
+        var d = Horizontal(style: Style with { DimensionEnd = DimensionEnd.OpenArrow });
+        Assert.Empty(d.Parts.OfType<FillPart>());
+        var line = d.Parts.OfType<StrokePart>().Single(p => p.CanDash);
+        Assert.Equal(((0, -20), (100, -20)), Ends(line));
+        var vees = d.Parts.OfType<StrokePart>().Where(p => !p.CanDash && p.Path.Figures[0].Segments.Count == 2).ToList();
+        Assert.Equal(2, vees.Count);
+        foreach (var v in vees)
+        {
+            var f = v.Path.Figures[0];
+            var a = f.Start;
+            var tip = f.Segments[0].To;
+            var b = f.Segments[1].To;
+            Assert.Equal(0, (a.X - tip.X) * (b.X - tip.X) + (a.Y - tip.Y) * (b.Y - tip.Y), 9); // 90° at the tip
+            Assert.Equal(-20, tip.Y, 9);
+            Assert.True(tip.X is 0 or 100);
+            Assert.True(tip.X == 0 ? a.X > 0 : a.X < 100); // opens inward
+        }
+    }
+
+    [Fact]
     public void Orthogonal_axis_follows_the_pointer_like_dimlinear()
     {
         PointD a = new(0, 0), b = new(100, 60);

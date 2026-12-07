@@ -33,7 +33,7 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
   - lines solid, dashed, dotted, as dash-arrows –> –> or chevrons >>>; rectangles, ellipses and outlines can take a **revision-cloud edge** with equal outward arcs;
   - **highlighter**: a translucent freehand stroke under everything (Shift for a straight one);
   - **text** on a white plate or with an outline, aligned left, centre or right;
-  - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, arrows or dots and your own text in a break of the line.
+  - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, filled or open arrows, or dots and your own text in a break of the line.
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
 - **Sketch mode:** a hand-drawn look that never jumps around.
 - **Canvas grows** when marks go past the screenshot, filled with white, a dot grid, a line grid, light gray or dark. **Crop or extend** it with the handles in the middle of each side (double-click one to go back to automatic).
@@ -64,7 +64,7 @@ The exe is not code-signed yet, so Windows SmartScreen may say "unknown publishe
 | Arrows (+Shift) | Nudge 1 px (10 px) |
 | Ctrl+wheel · Ctrl+0 | Zoom · actual size |
 | Wheel · Shift+wheel · Space+drag | Scroll the canvas |
-| Ctrl+C | Copy and close (Enter only closes an outline in progress) |
+| Ctrl+C | Copy (the editor stays open); the **Copy** button copies and closes |
 | Ctrl+S | Save as PNG (the editor stays open) |
 | Esc | Cancel the current action, then close (asks if there are marks) |
 

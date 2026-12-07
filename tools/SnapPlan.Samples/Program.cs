@@ -52,7 +52,7 @@ internal static class Program
         [
             new PolygonShape(Guid.NewGuid(), red with { Line = LinePattern.Cloud }, [new(300, 150), new(470, 146), new(474, 290), new(304, 294)]),
             new LeaderShape(Guid.NewGuid(), red, new PointD(474, 220), new PointD(560, 170), "Boundary shifted 2.4 m", default).Relayout(measurer),
-            DimensionShape.Create(red with { Color = Blue }, new PointD(40, 380), new PointD(260, 380), new PointD(150, 400),
+            DimensionShape.Create(red with { Color = Blue, DimensionEnd = DimensionEnd.OpenArrow }, new PointD(40, 380), new PointD(260, 380), new PointD(150, 400),
                 DimensionAxis.Horizontal, "22.0", default).Relayout(measurer),
             ((ArrowShape)ArrowShape.FromDrag(red with { Color = Blue }, new PointD(150, 60), new PointD(296, 210), constrain: false)
                 .MoveHandle(1, new PointD(180, 190), constrain: false)),

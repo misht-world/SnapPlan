@@ -43,6 +43,8 @@ internal static class EditorSnapshot
         canvas.Pasteboard = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Color.FromRgb(0xE4, 0xE4, 0xE4));
 
         session.Execute(new AddShapesCommand(shapes));
+        // Faded screenshot (the "Fade" button), so the marks stand out in the README pictures.
+        session.Execute(new SetFadeCommand(new FadeSettings(Enabled: true, Intensity: 0.55, Grayscale: false)));
         var selected = shapes.First(select);
 
         // Room for the leader note that goes past the screenshot, as the window would have grown.

@@ -16,6 +16,8 @@ internal static class Icons
     public const string Sketch = "M3.5 9.5c2.5-3 4.5 2.5 7 0s4.5-3 7 0 2.5 1.5 3 1M3.5 15c2.5-3 4.5 2.5 7 0s4.5-3 7 0 2.5 1.5 3 1";
     public const string Fade = "M4 4h16v16H4zM4 14l10-10M4 20 20 4M10 20l10-10";
     public const string Undo = "M9 6 5 10l4 4M5 10h9.5a4.5 4.5 0 0 1 0 9H12";
+    public const string Rotate = "M19 12a7 7 0 1 1-2.05-4.95M19 3.5V8h-4.5";
+    public const string RotateLeft = "M5 12a7 7 0 1 0 2.05-4.95M5 3.5V8h4.5";
     public const string Redo = "M15 6l4 4-4 4M19 10H9.5a4.5 4.5 0 0 0 0 9H12";
     public const string Copy = "M8 8h11v12H8zM5 16V4h11";
     public const string HeadFilled = "M3 12h11M13 7l7 5-7 5z";

@@ -90,6 +90,15 @@ internal static class Strings
     public const string HaloWhite = "White halo";
     public const string HaloBlack = "Black halo";
     public const string FadeOptions = "Fade amount and grayscale";
+    public const string Rotate = "Rotate the picture";
+    public const string RotateLeft = "Rotate 90° left";
+    public const string RotateRight = "Rotate 90° right";
+    public const string RotateReset = "Reset rotation";
+    public const string RotationAngle = "Angle";
+    public const string RotateStepLeft = "1° left";
+    public const string RotateStepRight = "1° right";
+    public const string CropEdges = "Crop edges";
+    public const string ShowNorth = "Show north";
     public const string FadeAmount = "Fade amount";
     public const string Grayscale = "Grayscale";
     public const string LineType = "Line type";

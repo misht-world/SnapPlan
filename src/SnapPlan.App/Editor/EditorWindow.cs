@@ -66,6 +66,11 @@ internal sealed class EditorWindow : Window
         foreach (var kind in Enum.GetValues<ShapeKind>())
             _session.Styles[kind] = preferences.StyleFor(kind, dpi);
         _session.ArrowBent += arrow => Remember(_preferences with { ArrowBend = arrow.Bend });
+        // Remembered rotation options (the angle always starts at 0°), set up without undo steps.
+        if (preferences.RotationCrop)
+            _session.History.Apply(new SetRotationCommand(0, cropEdges: true));
+        if (preferences.ShowNorth)
+            _session.History.Apply(new AddShapesCommand([NewNorthSign()]));
         _canvas = new CanvasView(_session, _view) { Pasteboard = PasteboardBrush() };
         // The Fluent theme restyles the chrome by itself; the pasteboard around the canvas is ours to repaint.
         AppThemes.Changed += OnThemeChanged;
@@ -395,6 +400,33 @@ internal sealed class EditorWindow : Window
         Remember(_preferences with { Sketch = on });
     }
 
+    /// <summary>Rotates the picture to <paramref name="degrees"/> (SPEC §4г); a slider drag is one undo step.</summary>
+    private void SetRotation(double degrees, bool cropEdges, string? mergeKey = null)
+    {
+        double angle = SetRotationCommand.Normalize(degrees);
+        if (angle != _session.Scene.Rotation || cropEdges != _session.Scene.CropEdges)
+            _session.Execute(new SetRotationCommand(angle, cropEdges, mergeKey));
+    }
+
+    private void SetShowNorth(bool on)
+    {
+        var signs = _session.Scene.Shapes.OfType<NorthArrowShape>().Select(s => s.Id).ToList();
+        if (on && signs.Count == 0)
+            _session.Execute(new AddShapesCommand([NewNorthSign()]));
+        else if (!on && signs.Count > 0)
+            _session.Execute(new RemoveShapesCommand(signs));
+        Remember(_preferences with { ShowNorth = on });
+    }
+
+    /// <summary>A north sign near the top-right corner of the picture, pointing to the (turned) north.</summary>
+    private NorthArrowShape NewNorthSign()
+    {
+        var style = _session.StyleFor(ShapeKind.North);
+        var area = _session.Scene.ImageArea;
+        var at = new PointD(area.Right - 1.6 * style.FontSize, area.Top + 2.6 * style.FontSize);
+        return NorthArrowShape.Create(style, at, SnapPlan.Core.Geometry.Turning.ToRadians(_session.Scene.Rotation), _session.Measurer);
+    }
+
     private void ToggleFade() => SetFade(_session.Scene.Fade with { Enabled = !_session.Scene.Fade.Enabled });
 
     private void SetFade(FadeSettings fade, string? mergeKey = null)
@@ -548,6 +580,13 @@ internal sealed class EditorWindow : Window
         _toolbar.FadeAmountChanged += amount => SetFade(_session.Scene.Fade with { Enabled = true, Intensity = amount }, mergeKey: "fade-slider");
         _toolbar.FadeGrayscaleChanged += gray => SetFade(_session.Scene.Fade with { Enabled = true, Grayscale = gray });
         _toolbar.UndoClicked += () => _session.History.Undo();
+        _toolbar.RotationChanged += (degrees, mergeKey) => SetRotation(degrees, _session.Scene.CropEdges, mergeKey);
+        _toolbar.CropEdgesChanged += crop =>
+        {
+            SetRotation(_session.Scene.Rotation, crop);
+            Remember(_preferences with { RotationCrop = crop });
+        };
+        _toolbar.ShowNorthChanged += SetShowNorth;
     }
 
     private void WireStylePanel()
@@ -586,7 +625,8 @@ internal sealed class EditorWindow : Window
         UpdateToolbar();
     }
 
-    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Fade, _session.Scene.Sketch);
+    private void UpdateToolbar() => _toolbar.Update(_canvas.Tool, _session.Scene.Fade, _session.Scene.Sketch,
+        _session.Scene.Rotation, _session.Scene.CropEdges, _session.Scene.Shapes.Any(s => s is NorthArrowShape));
 
     /// <summary>
     /// Shows the style panel under the selection (above it when there is no room), or docked under the
@@ -632,6 +672,7 @@ internal sealed class EditorWindow : Window
     private static StyleKinds PanelKinds(ShapeKind kind) => kind switch
     {
         ShapeKind.Highlighter => StyleKinds.Marker,
+        ShapeKind.North => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Text,
         ShapeKind.Arrow => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Arrow,
         ShapeKind.Leader => StyleKinds.Halo | StyleKinds.Lines | StyleKinds.Leader | StyleKinds.Text,
         ShapeKind.Text => StyleKinds.Halo | StyleKinds.Text | StyleKinds.TextAlign,

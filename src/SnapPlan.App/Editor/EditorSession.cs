@@ -82,7 +82,7 @@ internal sealed class EditorSession
     /// <summary>A shape being drawn, not yet in the scene.</summary>
     public Shape? Draft { get; set; }
 
-    public bool HasMarks => Scene.Shapes.Count > 0;
+    public bool HasMarks => Scene.HasMarks;
 
     /// <summary>Something visible changed (scene, selection, preview).</summary>
     public event Action? Invalidated;
@@ -122,6 +122,7 @@ internal sealed class EditorSession
         TextShape t => t.Relayout(Measurer),
         LeaderShape l => l.Relayout(Measurer),
         DimensionShape d => d.Relayout(Measurer),
+        NorthArrowShape n => n.Relayout(Measurer),
         _ => shape,
     };
 

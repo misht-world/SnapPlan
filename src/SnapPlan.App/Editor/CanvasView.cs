@@ -83,6 +83,10 @@ internal sealed class CanvasView : FrameworkElement
     {
         if (Tool is { IsBusy: true })
             _dragFrames++;
+        // Crisp pixels at 100 %+ unless the screenshot is turned by an angle that is not a multiple of 90°.
+        var scaling = View.Zoom >= 1 && _session.Scene.Rotation % 90 == 0 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality;
+        if (RenderOptions.GetBitmapScalingMode(this) != scaling)
+            RenderOptions.SetBitmapScalingMode(this, scaling);
         dc.DrawRectangle(Pasteboard, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
         var shapes = _session.VisibleShapes.ToList();

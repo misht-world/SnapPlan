@@ -22,6 +22,11 @@ internal sealed class EditorToolbar
     private readonly Slider _fadeAmount;
     private readonly TextBlock _fadeLabel = new() { MinWidth = 36, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grayscale;
+    private readonly Slider _angle;
+    private readonly TextBlock _angleLabel = new() { MinWidth = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _cropEdges;
+    private readonly CheckBox _showNorth;
+    private readonly Button _rotate;
     private bool _updating;
 
     public EditorToolbar(IEnumerable<ToolEntry> tools)
@@ -72,6 +77,61 @@ internal sealed class EditorToolbar
         panel.Children.Add(_fade);
         panel.Children.Add(fadeMore);
 
+        // Rotate: a button opening a flyout with ±90°, the angle slider, "crop edges" and "show north" (SPEC §4г).
+        _rotate = Chrome.IconButton(Icons.Rotate, Strings.Rotate);
+        _angle = new Slider { Minimum = -180, Maximum = 180, Width = 220, SmallChange = 1, LargeChange = 15, IsSnapToTickEnabled = true, TickFrequency = 1, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
+        _angle.ValueChanged += (_, e) =>
+        {
+            _angleLabel.Text = $"{e.NewValue:0}°";
+            if (!_updating)
+                RotationChanged?.Invoke(e.NewValue, "rotate-slider");
+        };
+        Button Small(string icon, string tip, Action click)
+        {
+            var b = Chrome.IconButton(icon, tip, 32, 30, 16);
+            b.Click += (_, _) => click();
+            return b;
+        }
+        var resetRotation = new Button { Content = "0°", ToolTip = Strings.RotateReset, Focusable = false, Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+        resetRotation.Click += (_, _) => RotationChanged?.Invoke(0, null);
+        _cropEdges = new CheckBox { Content = Strings.CropEdges, Focusable = false, Margin = new Thickness(0, 8, 0, 0) };
+        _cropEdges.Click += (_, _) => CropEdgesChanged?.Invoke(_cropEdges.IsChecked == true);
+        _showNorth = new CheckBox { Content = Strings.ShowNorth, Focusable = false, Margin = new Thickness(0, 6, 0, 0) };
+        _showNorth.Click += (_, _) => ShowNorthChanged?.Invoke(_showNorth.IsChecked == true);
+        var rotateFlyout = Chrome.Flyout(_rotate, new StackPanel
+        {
+            Margin = new Thickness(6),
+            Children =
+            {
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Children =
+                    {
+                        Small(Icons.RotateLeft, Strings.RotateLeft, () => RotationChanged?.Invoke(_angle.Value - 90, null)),
+                        Small(Icons.Rotate, Strings.RotateRight, () => RotationChanged?.Invoke(_angle.Value + 90, null)),
+                        resetRotation,
+                    },
+                },
+                new TextBlock { Text = Strings.RotationAngle, Margin = new Thickness(0, 8, 0, 4), Opacity = 0.75 },
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Children =
+                    {
+                        Small("M15 6l-6 6 6 6", Strings.RotateStepLeft, () => RotationChanged?.Invoke(_angle.Value - 1, null)),
+                        _angle,
+                        Small("M9 6l6 6-6 6", Strings.RotateStepRight, () => RotationChanged?.Invoke(_angle.Value + 1, null)),
+                        _angleLabel,
+                    },
+                },
+                _cropEdges,
+                _showNorth,
+            },
+        });
+        _rotate.Click += (_, _) => rotateFlyout.IsOpen = true;
+        panel.Children.Add(_rotate);
+
         panel.Children.Add(Chrome.Separator());
         var undo = Chrome.IconButton(Icons.Undo, Strings.Undo);
         undo.Click += (_, _) => UndoClicked?.Invoke();
@@ -93,10 +153,21 @@ internal sealed class EditorToolbar
     public event Action<bool>? FadeGrayscaleChanged;
     public event Action? UndoClicked;
 
+    /// <summary>New rotation in degrees; the merge key groups one slider drag into one undo step.</summary>
+    public event Action<double, string?>? RotationChanged;
+
+    public event Action<bool>? CropEdgesChanged;
+    public event Action<bool>? ShowNorthChanged;
+
     /// <summary>Reflects the active tool and the scene's fade state.</summary>
-    public void Update(ITool? activeTool, FadeSettings fade, bool sketch)
+    public void Update(ITool? activeTool, FadeSettings fade, bool sketch, double rotation, bool cropEdges, bool showNorth)
     {
         _updating = true;
+        if (!_angle.IsMouseCaptureWithin)
+            _angle.Value = Math.Round(rotation);
+        _angleLabel.Text = $"{Math.Round(rotation):0}°";
+        _cropEdges.IsChecked = cropEdges;
+        _showNorth.IsChecked = showNorth;
         foreach (var (tool, button) in _toolButtons)
             button.IsChecked = tool == activeTool;
         _fade.IsChecked = fade.Enabled;

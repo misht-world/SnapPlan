@@ -38,8 +38,19 @@ internal sealed class WpfRenderer(DrawingContext dc, BitmapSource baseImage) : I
         dc.DrawGeometry(null, wpfPen, ToGeometry(path));
     }
 
-    public void DrawBaseImage(RectD destination, bool grayscale) =>
-        dc.DrawImage(grayscale ? Grayscale(baseImage) : baseImage, ToRect(destination));
+    public void DrawBaseImage(RectD destination, bool grayscale, double rotationDegrees)
+    {
+        var image = grayscale ? Grayscale(baseImage) : baseImage;
+        if (rotationDegrees == 0)
+        {
+            dc.DrawImage(image, ToRect(destination));
+            return;
+        }
+        var c = destination.Center;
+        dc.PushTransform(new RotateTransform(rotationDegrees, c.X, c.Y));
+        dc.DrawImage(image, ToRect(destination));
+        dc.Pop();
+    }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, BitmapSource> GrayCache = new();
 

@@ -15,7 +15,8 @@ internal static class SceneExporter
     {
         var canvas = scene.CanvasBounds();
         var visual = new DrawingVisual();
-        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.NearestNeighbor);
+        // 1:1 pixels stay exact; a screenshot turned by an odd angle is resampled smoothly.
+        RenderOptions.SetBitmapScalingMode(visual, scene.Rotation % 90 == 0 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
         using (var dc = visual.RenderOpen())
         {
             dc.PushTransform(new TranslateTransform(-canvas.X, -canvas.Y));

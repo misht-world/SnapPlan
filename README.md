@@ -36,6 +36,7 @@ Hotkey → select an area → add a few marks → Ctrl+C → paste into Word, Te
   - linear **dimension** (aligned, horizontal or vertical) with 45° ticks, filled or open arrows, or dots and your own text in a break of the line.
 - **Readable on busy backgrounds:** white (or black) **halo** under every mark, **fade** the screenshot to make marks stand out.
 - **Sketch mode:** a hand-drawn look that never jumps around.
+- **Rotate** the picture by 90° or any angle — the marks turn with it, text stays level; crop the empty corners or keep them, and add a **north sign** that keeps pointing north.
 - **Canvas grows** when marks go past the screenshot, filled with white, a dot grid, a line grid, light gray or dark. **Crop or extend** it with the handles in the middle of each side (double-click one to go back to automatic).
 - Every action can be undone (Ctrl+Z / Ctrl+Y). Each kind of mark remembers its own style (colour, line, fonts, fill); new arrows repeat your last bend.
 - Copies **PNG** and **DIB** to the clipboard, so modern and old apps both get the image.

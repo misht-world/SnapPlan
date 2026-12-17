@@ -55,6 +55,10 @@ public sealed record AppSettings
     /// <summary>Folder of the last "Save as", or null.</summary>
     public string? SaveFolder { get; init; }
 
+    public bool RotationCrop { get; init; }
+
+    public bool ShowNorth { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public Model.CanvasBackground CanvasBackgroundOrDefault =>
         Enum.TryParse<Model.CanvasBackground>(CanvasBackground, ignoreCase: true, out var bg) && Enum.IsDefined(bg)
@@ -79,6 +83,8 @@ public sealed record AppSettings
             new PointD(Finite(ArrowBendU, 0.5, 2), Finite(ArrowBendV, 0, 2)))
         {
             SaveFolder = string.IsNullOrWhiteSpace(SaveFolder) ? null : SaveFolder,
+            RotationCrop = RotationCrop,
+            ShowNorth = ShowNorth,
         };
     }
 
@@ -95,6 +101,8 @@ public sealed record AppSettings
         && FadeGrayscale == other.FadeGrayscale
         && Sketch == other.Sketch
         && SaveFolder == other.SaveFolder
+        && RotationCrop == other.RotationCrop
+        && ShowNorth == other.ShowNorth
         && Styles.Count == other.Styles.Count
         && Styles.All(s => other.Styles.TryGetValue(s.Key, out var o) && Equals(s.Value, o));
 
@@ -110,6 +118,8 @@ public sealed record AppSettings
         FadeGrayscale = p.FadeGrayscale,
         Sketch = p.Sketch,
         SaveFolder = p.SaveFolder,
+        RotationCrop = p.RotationCrop,
+        ShowNorth = p.ShowNorth,
     };
 }
 

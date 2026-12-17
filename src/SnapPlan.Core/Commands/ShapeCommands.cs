@@ -149,6 +149,85 @@ public sealed class SetFrameCommand(PixelRect? value) : ISceneCommand
     public void Undo(Scene scene) => scene.Frame = _previous;
 }
 
+/// <summary>
+/// Rotates the picture (SPEC §4г): the screenshot turns about its centre, every mark turns with it (text stays
+/// horizontal), and the north sign keeps its place relative to the picture area's top-right corner while pointing to
+/// the turned north. Also sets "crop edges". A hand-set frame is dropped. Commands with the same non-null
+/// <see cref="MergeKey"/> (one slider drag) merge into one undo step.
+/// </summary>
+public sealed class SetRotationCommand : ISceneCommand
+{
+    private Snapshot? _previous;
+
+    public SetRotationCommand(double degrees, bool cropEdges, string? mergeKey = null)
+    {
+        Degrees = Normalize(degrees);
+        CropEdges = cropEdges;
+        MergeKey = mergeKey;
+    }
+
+    private SetRotationCommand(double degrees, bool cropEdges, string? mergeKey, Snapshot? previous)
+        : this(degrees, cropEdges, mergeKey) => _previous = previous;
+
+    public double Degrees { get; }
+
+    public bool CropEdges { get; }
+
+    public string? MergeKey { get; }
+
+    /// <summary>An angle in (-180, 180].</summary>
+    public static double Normalize(double degrees)
+    {
+        double a = degrees % 360;
+        if (a <= -180) a += 360;
+        if (a > 180) a -= 360;
+        return a;
+    }
+
+    public void Do(Scene scene)
+    {
+        _previous ??= new Snapshot(scene.Rotation, scene.CropEdges, scene.Frame, scene.Shapes.ToList());
+        var previous = _previous;
+        double turn = Turning.ToRadians(Degrees - previous.Rotation);
+        var center = scene.ImageCenter;
+        var oldCorner = TopRight(scene.ImageAreaFor(previous.Rotation, previous.CropEdges));
+        var newCorner = TopRight(scene.ImageAreaFor(Degrees, CropEdges));
+        foreach (var shape in previous.Shapes)
+        {
+            var turned = shape.Turn(center, turn);
+            if (turned is NorthArrowShape north && shape is NorthArrowShape before)
+                turned = north with { Position = newCorner + (before.Position - oldCorner) };
+            if (scene.IndexOf(shape.Id) >= 0)
+                scene.Replace(turned);
+        }
+        scene.Rotation = Degrees;
+        scene.CropEdges = CropEdges;
+        scene.Frame = null;
+    }
+
+    public void Undo(Scene scene)
+    {
+        var previous = _previous!;
+        foreach (var shape in previous.Shapes)
+        {
+            if (scene.IndexOf(shape.Id) >= 0)
+                scene.Replace(shape);
+        }
+        scene.Rotation = previous.Rotation;
+        scene.CropEdges = previous.CropEdges;
+        scene.Frame = previous.Frame;
+    }
+
+    public ISceneCommand? MergeWith(ISceneCommand next) =>
+        next is SetRotationCommand r && MergeKey is not null && r.MergeKey == MergeKey
+            ? new SetRotationCommand(r.Degrees, r.CropEdges, MergeKey, _previous)
+            : null;
+
+    private static PointD TopRight(RectD r) => new(r.Right, r.Top);
+
+    private sealed record Snapshot(double Rotation, bool CropEdges, PixelRect? Frame, IReadOnlyList<Shape> Shapes);
+}
+
 /// <summary>Turns the sketch look on or off for the whole scene.</summary>
 public sealed class SetSketchCommand(bool value) : ISceneCommand
 {

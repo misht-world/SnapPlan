@@ -35,6 +35,12 @@ public abstract record Shape(Guid Id, ShapeStyle Style)
 
     public abstract Shape Translate(double dx, double dy);
 
+    /// <summary>
+    /// The shape turned by <paramref name="radians"/> about <paramref name="center"/>, as when the picture is rotated
+    /// (SPEC §4г). Text stays horizontal: only where it sits turns.
+    /// </summary>
+    public abstract Shape Turn(PointD center, double radians);
+
     /// <param name="constrain">Shift held: keep proportions (shape specific).</param>
     public abstract Shape MoveHandle(int index, PointD to, bool constrain);
 

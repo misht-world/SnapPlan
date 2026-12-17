@@ -5,8 +5,8 @@ namespace SnapPlan.Core.Model;
 
 /// <summary>
 /// A rectangle with optional fill (SPEC §3.6): the box <see cref="Rect"/> turned by <see cref="Angle"/> radians about
-/// its centre (0 = axis-aligned, drawn by a drag; otherwise drawn by three points). Handles: TL, T, TR, R, BR, B, BL, L
-/// of the box, turned with it; they move along the rectangle's own sides.
+/// its centre (0 = axis-aligned, drawn by a drag; otherwise drawn by three points or turned with the picture). Handles:
+/// TL, T, TR, R, BR, B, BL, L of the box, turned with it; they move along the rectangle's own sides.
 /// </summary>
 public sealed record RectangleShape(Guid Id, ShapeStyle Style, RectD Rect, double Angle = 0) : Shape(Id, Style)
 {
@@ -37,7 +37,7 @@ public sealed record RectangleShape(Guid Id, ShapeStyle Style, RectD Rect, doubl
     }
 
     /// <summary>Corners TL, TR, BR, BL of the turned box.</summary>
-    public PointD[] Corners => [Turn(Rect.TopLeft), Turn(Rect.TopRight), Turn(Rect.BottomRight), Turn(Rect.BottomLeft)];
+    public PointD[] Corners => Turning.Corners(Rect, Angle);
 
     public override RectD Bounds => Style.CloudEdge ? CloudEdge.Bounds(Corners, Style.CloudArc) : Polygon.Bounds(Corners);
 
@@ -48,7 +48,8 @@ public sealed record RectangleShape(Guid Id, ShapeStyle Style, RectD Rect, doubl
 
     public override IReadOnlyList<PointD>? FillRegion => Style.CloudEdge ? CloudEdge.Outline(Corners, Style.CloudArc) : Corners;
 
-    public override IReadOnlyList<PointD> Handles => BoxHandles.Of(Rect).Select(Turn).ToList();
+    public override IReadOnlyList<PointD> Handles =>
+        Angle == 0 ? BoxHandles.Of(Rect) : BoxHandles.Of(Rect).Select(p => Turning.RotateAbout(p, Rect.Center, Angle)).ToList();
 
     public override bool HitTest(PointD p, double tolerance) => Style.CloudEdge
         ? CloudEdge.HitTest(Corners, Style.CloudArc, p, tolerance + Style.Width / 2, IsFilled)
@@ -57,22 +58,12 @@ public sealed record RectangleShape(Guid Id, ShapeStyle Style, RectD Rect, doubl
     public override Shape Translate(double dx, double dy) => this with { Rect = Rect.Offset(dx, dy) };
 
     /// <summary>Moves a handle in the rectangle's own frame, so a turned rectangle keeps its angle.</summary>
-    public override Shape MoveHandle(int index, PointD to, bool constrain)
-    {
-        if (Angle == 0)
-            return this with { Rect = BoxHandles.Move(Rect, index, to, constrain) };
-        var c = Rect.Center;
-        var local = BoxHandles.Move(Rect, index, Rotate(to - c, -Angle) + c, constrain);
-        // The box moved in the turned frame: its centre on screen is the turned local centre.
-        var center = Rotate(local.Center - c, Angle) + c;
-        return this with { Rect = new RectD(center.X - local.Width / 2, center.Y - local.Height / 2, local.Width, local.Height) };
-    }
+    public override Shape MoveHandle(int index, PointD to, bool constrain) =>
+        this with { Rect = Turning.MoveHandle(Rect, Angle, index, to, constrain) };
 
-    private PointD Turn(PointD p) => Angle == 0 ? p : Rotate(p - Rect.Center, Angle) + Rect.Center;
-
-    private static PointD Rotate(PointD v, double angle)
+    public override Shape Turn(PointD center, double radians)
     {
-        double cos = Math.Cos(angle), sin = Math.Sin(angle);
-        return new PointD(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
+        var c = Turning.RotateAbout(Rect.Center, center, radians);
+        return this with { Rect = Rect.Offset(c.X - Rect.Center.X, c.Y - Rect.Center.Y), Angle = Angle + radians };
     }
 }

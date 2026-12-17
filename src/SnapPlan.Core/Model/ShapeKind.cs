@@ -11,6 +11,7 @@ public enum ShapeKind
     Ellipse,
     Dimension,
     Highlighter,
+    North,
 }
 
 public static class ShapeKinds
@@ -25,6 +26,7 @@ public static class ShapeKinds
         EllipseShape => ShapeKind.Ellipse,
         DimensionShape => ShapeKind.Dimension,
         HighlighterShape => ShapeKind.Highlighter,
+        NorthArrowShape => ShapeKind.North,
         _ => throw new ArgumentOutOfRangeException(nameof(shape), shape.GetType().Name, null),
     };
 }

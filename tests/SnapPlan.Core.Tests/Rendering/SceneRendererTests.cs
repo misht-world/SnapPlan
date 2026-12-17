@@ -15,7 +15,7 @@ internal sealed class RecordingRenderer : IRenderer
     public void FillRectangle(RectD rect, Color32 color) => Calls.Add($"rect {rect} {color}");
     public void FillPath(PathGeometry path, Color32 color) { Fills.Add(path); Calls.Add($"fill {path.Figures.Count} {color}"); }
     public void StrokePath(PathGeometry path, Pen pen) { Strokes.Add((path, pen)); Calls.Add($"stroke {path.Figures.Count} {pen.Color}"); }
-    public void DrawBaseImage(RectD destination, bool grayscale) => Calls.Add($"image {destination}{(grayscale ? " gray" : "")}");
+    public void DrawBaseImage(RectD destination, bool grayscale, double rotationDegrees) => Calls.Add($"image {destination}{(grayscale ? " gray" : "")}");
     public List<(string Text, PointD Origin, Color32? Halo)> Texts { get; } = [];
     public void DrawText(string text, PointD origin, string fontFamily, double fontSize, Color32 color, Color32? haloColor, double haloWidth, TextAlign align, double width)
     {

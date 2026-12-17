@@ -43,6 +43,41 @@ public sealed class Scene(
     /// </summary>
     public PixelRect? Frame { get; internal set; }
 
+    /// <summary>Rotation of the screenshot about its centre, in degrees, clockwise (SPEC §4г); (-180, 180].</summary>
+    public double Rotation { get; internal set; }
+
+    /// <summary>
+    /// Rotated screenshot, "crop edges": the automatic canvas is the largest upright rectangle inside the turned
+    /// screenshot (no background corners) instead of the box around it.
+    /// </summary>
+    public bool CropEdges { get; internal set; }
+
+    public PointD ImageCenter => new(ImageWidth / 2.0, ImageHeight / 2.0);
+
+    /// <summary>Corners of the screenshot as drawn (turned by <see cref="Rotation"/>).</summary>
+    public PointD[] ImageCorners => Turning.Corners(ImageBounds, Turning.ToRadians(Rotation));
+
+    /// <summary>
+    /// The picture area the automatic canvas starts from: the screenshot, or when rotated the box around it — or with
+    /// <see cref="CropEdges"/> the largest upright rectangle inside it.
+    /// </summary>
+    public RectD ImageArea => ImageAreaFor(Rotation, CropEdges);
+
+    public RectD ImageAreaFor(double rotation, bool cropEdges)
+    {
+        if (rotation == 0)
+            return ImageBounds;
+        double radians = Turning.ToRadians(rotation);
+        if (!cropEdges)
+            return Polygon.Bounds(Turning.Corners(ImageBounds, radians));
+        var size = Turning.InscribedSize(ImageWidth, ImageHeight, radians);
+        var c = ImageCenter;
+        return new RectD(c.X - size.Width / 2, c.Y - size.Height / 2, size.Width, size.Height);
+    }
+
+    /// <summary>Marks that count as the user's work (the north sign is a scene option, not a mark).</summary>
+    public bool HasMarks => _shapes.Any(s => s is not NorthArrowShape);
+
     /// <summary>Halo width on each side of a stroke, in pixels of this scene.</summary>
     public double HaloWidth => ShapeStyle.HaloWidthDip * DpiScale;
 
@@ -77,7 +112,7 @@ public sealed class Scene(
             .Concat(list.Where(IsOnTop));
     }
 
-    private static bool IsOnTop(Shape shape) => shape is TextShape or LeaderShape or DimensionShape;
+    private static bool IsOnTop(Shape shape) => shape is TextShape or LeaderShape or DimensionShape or NorthArrowShape;
 
     public int IndexOf(Guid id) => _shapes.FindIndex(s => s.Id == id);
 
@@ -93,17 +128,27 @@ public sealed class Scene(
     /// <summary>The automatic canvas: the screenshot, grown where shapes go past it.</summary>
     public PixelRect AutoCanvasFor(IEnumerable<Shape> shapes)
     {
-        double left = 0, top = 0, right = ImageWidth, bottom = ImageHeight;
+        var area = ImageArea;
+        if (Rotation != 0 && CropEdges)
+        {
+            // Crop edges: exactly the picture inside the turned screenshot (rounded inward), whatever the marks do,
+            // so no background corner ever shows; marks past it are clipped.
+            int cl = (int)Math.Ceiling(area.Left - 1e-6), ct = (int)Math.Ceiling(area.Top - 1e-6);
+            return new PixelRect(cl, ct, (int)Math.Floor(area.Right + 1e-6) - cl, (int)Math.Floor(area.Bottom + 1e-6) - ct);
+        }
+        double left = area.Left, top = area.Top, right = area.Right, bottom = area.Bottom;
         foreach (var shape in shapes)
         {
             var b = OuterBounds(shape);
-            if (b.Left < 0) left = Math.Min(left, b.Left - CanvasMargin);
-            if (b.Top < 0) top = Math.Min(top, b.Top - CanvasMargin);
-            if (b.Right > ImageWidth) right = Math.Max(right, b.Right + CanvasMargin);
-            if (b.Bottom > ImageHeight) bottom = Math.Max(bottom, b.Bottom + CanvasMargin);
+            if (b.Left < area.Left) left = Math.Min(left, b.Left - CanvasMargin);
+            if (b.Top < area.Top) top = Math.Min(top, b.Top - CanvasMargin);
+            if (b.Right > area.Right) right = Math.Max(right, b.Right + CanvasMargin);
+            if (b.Bottom > area.Bottom) bottom = Math.Max(bottom, b.Bottom + CanvasMargin);
         }
-        int l = (int)Math.Floor(left), t = (int)Math.Floor(top);
-        return new PixelRect(l, t, (int)Math.Ceiling(right) - l, (int)Math.Ceiling(bottom) - t);
+        // Whole pixels; a hair of rounding noise (a turned picture's corners) must not add a pixel.
+        const double Noise = 1e-6;
+        int l = (int)Math.Floor(left + Noise), t = (int)Math.Floor(top + Noise);
+        return new PixelRect(l, t, (int)Math.Ceiling(right - Noise) - l, (int)Math.Ceiling(bottom - Noise) - t);
     }
 
     internal void Insert(int index, Shape shape)

@@ -52,6 +52,9 @@ public sealed record HighlighterShape(Guid Id, ShapeStyle Style, IReadOnlyList<P
         return false;
     }
 
+    public override Shape Turn(PointD center, double radians) =>
+        this with { Points = Points.Select(q => Turning.RotateAbout(q, center, radians)).ToList() };
+
     public override Shape Translate(double dx, double dy) =>
         this with { Points = Points.Select(q => new PointD(q.X + dx, q.Y + dy)).ToList() };
 

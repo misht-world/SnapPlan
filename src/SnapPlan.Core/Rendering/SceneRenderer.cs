@@ -16,9 +16,15 @@ public static class SceneRenderer
 
         // The screenshot, faded (SPEC §4а): only the screenshot, never the expanded canvas.
         var fade = scene.Fade;
-        renderer.DrawBaseImage(scene.ImageBounds, grayscale: fade.Enabled && fade.Grayscale);
+        renderer.DrawBaseImage(scene.ImageBounds, grayscale: fade.Enabled && fade.Grayscale, scene.Rotation);
         if (fade.Enabled && fade.Intensity > 0)
-            renderer.FillRectangle(scene.ImageBounds, Color32.FromHex("#FFFFFF").WithAlpha((byte)Math.Round(fade.Intensity * 255)));
+        {
+            var white = Color32.FromHex("#FFFFFF").WithAlpha((byte)Math.Round(fade.Intensity * 255));
+            if (scene.Rotation == 0)
+                renderer.FillRectangle(scene.ImageBounds, white);
+            else
+                renderer.FillPath(PathGeometry.Polygon(scene.ImageCorners), white); // the turned screenshot only
+        }
 
         foreach (var shape in Scene.InDrawOrder(shapes ?? scene.Shapes))
             DrawShape(scene, renderer, shape);

@@ -37,6 +37,13 @@ public sealed record TextShape(Guid Id, ShapeStyle Style, PointD Position, strin
 
     public override bool HitTest(PointD p, double tolerance) => Frame.Inflate(tolerance).Contains(p);
 
+    /// <summary>The block moves with its centre and stays horizontal.</summary>
+    public override Shape Turn(PointD center, double radians)
+    {
+        var c = Frame.Center;
+        return this with { Position = Position + (Turning.RotateAbout(c, center, radians) - c) };
+    }
+
     public override Shape Translate(double dx, double dy) => this with { Position = new PointD(Position.X + dx, Position.Y + dy) };
 
     public override Shape MoveHandle(int index, PointD to, bool constrain) => this;

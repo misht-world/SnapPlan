@@ -103,6 +103,13 @@ public sealed record ArrowShape(Guid Id, ShapeStyle Style, PointD Start, PointD 
         return false;
     }
 
+    public override Shape Turn(PointD center, double radians) => this with
+    {
+        Start = Turning.RotateAbout(Start, center, radians),
+        Mid = Turning.RotateAbout(Mid, center, radians),
+        End = Turning.RotateAbout(End, center, radians),
+    };
+
     public override Shape Translate(double dx, double dy)
     {
         var d = new PointD(dx, dy);

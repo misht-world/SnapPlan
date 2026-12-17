@@ -19,7 +19,7 @@ public enum DimensionAxis
 /// The text stays horizontal. Handles: 0 = P1, 1 = P2, 2 = middle of the dimension line (sets the offset).
 /// </summary>
 public sealed record DimensionShape(
-    Guid Id, ShapeStyle Style, PointD P1, PointD P2, double Offset, DimensionAxis Axis, string Text, SizeD Size) : Shape(Id, Style)
+    Guid Id, ShapeStyle Style, PointD P1, PointD P2, double Offset, DimensionAxis Axis, string Text, SizeD Size, double AxisTurn = 0) : Shape(Id, Style)
 {
     /// <summary>Gap between a measured point and its extension line, relative to the font size (≈2 DIP at 14).</summary>
     public const double ExtensionGapRatio = 0.15;
@@ -33,8 +33,9 @@ public sealed record DimensionShape(
     /// <summary>Measuring direction (unit vector).</summary>
     public PointD Direction => Axis switch
     {
-        DimensionAxis.Horizontal => new PointD(1, 0),
-        DimensionAxis.Vertical => new PointD(0, 1),
+        // Horizontal / vertical as drawn, turned with the picture when it was rotated (AxisTurn).
+        DimensionAxis.Horizontal => Turning.Rotate(new PointD(1, 0), AxisTurn),
+        DimensionAxis.Vertical => Turning.Rotate(new PointD(0, 1), AxisTurn),
         _ => Unit(P2 - P1) ?? new PointD(1, 0),
     };
 
@@ -180,6 +181,14 @@ public sealed record DimensionShape(
             || PointD.DistanceToSegment(p, P2, D2) <= reach;
     }
 
+    /// <summary>The points and the measuring direction turn; the text stays horizontal in the middle of the line.</summary>
+    public override Shape Turn(PointD center, double radians) => this with
+    {
+        P1 = Turning.RotateAbout(P1, center, radians),
+        P2 = Turning.RotateAbout(P2, center, radians),
+        AxisTurn = Axis == DimensionAxis.Aligned ? AxisTurn : AxisTurn + radians,
+    };
+
     public override Shape Translate(double dx, double dy)
     {
         var d = new PointD(dx, dy);
@@ -198,7 +207,7 @@ public sealed record DimensionShape(
                 var middle = Middle;
                 var moved = index == 0 ? this with { P1 = to } : this with { P2 = to };
                 if (constrain)
-                    moved = moved with { Axis = Math.Abs(moved.P2.X - moved.P1.X) >= Math.Abs(moved.P2.Y - moved.P1.Y) ? DimensionAxis.Horizontal : DimensionAxis.Vertical };
+                    moved = moved with { Axis = Math.Abs(moved.P2.X - moved.P1.X) >= Math.Abs(moved.P2.Y - moved.P1.Y) ? DimensionAxis.Horizontal : DimensionAxis.Vertical, AxisTurn = 0 };
                 return moved.WithOffsetThrough(middle);
             }
             case 2:

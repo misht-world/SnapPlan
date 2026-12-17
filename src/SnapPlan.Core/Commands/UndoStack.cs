@@ -27,6 +27,13 @@ public sealed class UndoStack(Scene scene)
         Scene.NotifyChanged();
     }
 
+    /// <summary>Applies a command without an undo step (scene set-up, e.g. the remembered north sign of a new editor).</summary>
+    public void Apply(ISceneCommand command)
+    {
+        command.Do(Scene);
+        Scene.NotifyChanged();
+    }
+
     public bool Undo()
     {
         if (_undo.Count == 0)

@@ -22,7 +22,8 @@ public interface IRenderer
     /// Draws the scene's base screenshot into <paramref name="destination"/>; in shades of gray when
     /// <paramref name="grayscale"/> (a pixel operation, so it belongs to the renderer).
     /// </summary>
-    void DrawBaseImage(RectD destination, bool grayscale);
+    /// <paramref name="rotationDegrees"/> turns it clockwise about the centre of <paramref name="destination"/>.
+    void DrawBaseImage(RectD destination, bool grayscale, double rotationDegrees);
 
     /// <summary>
     /// Draws (possibly multi-line) text with its top-left at <paramref name="origin"/>. With a

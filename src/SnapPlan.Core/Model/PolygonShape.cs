@@ -59,6 +59,9 @@ public sealed record PolygonShape(Guid Id, ShapeStyle Style, IReadOnlyList<Point
         return this with { Points = points };
     }
 
+    public override Shape Turn(PointD center, double radians) =>
+        this with { Points = Points.Select(q => Turning.RotateAbout(q, center, radians)).ToList() };
+
     public override Shape Translate(double dx, double dy) =>
         this with { Points = Points.Select(q => new PointD(q.X + dx, q.Y + dy)).ToList() };
 

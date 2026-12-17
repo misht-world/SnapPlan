@@ -95,6 +95,14 @@ public sealed record LeaderShape(Guid Id, ShapeStyle Style, PointD Anchor, Point
             || PointD.Distance(p, Anchor) <= Math.Max(DotRadius, Style.Width) + tolerance;
     }
 
+    /// <summary>The anchor turns; the text block moves with its centre and stays horizontal.</summary>
+    public override Shape Turn(PointD center, double radians)
+    {
+        var c = Frame.Center;
+        var d = Turning.RotateAbout(c, center, radians) - c;
+        return this with { Anchor = Turning.RotateAbout(Anchor, center, radians), Position = Position + d };
+    }
+
     public override Shape Translate(double dx, double dy)
     {
         var d = new PointD(dx, dy);

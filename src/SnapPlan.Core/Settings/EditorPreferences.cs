@@ -68,6 +68,12 @@ public sealed record EditorPreferences(
     /// <summary>Folder of the last "Save as" (null: the Pictures folder).</summary>
     public string? SaveFolder { get; init; }
 
+    /// <summary>Rotation option "crop edges" (SPEC §4г). The angle itself is not remembered: every capture starts at 0°.</summary>
+    public bool RotationCrop { get; init; }
+
+    /// <summary>"Show north": new captures start with the north sign.</summary>
+    public bool ShowNorth { get; init; }
+
     public FadeSettings InitialFade => new(Enabled: false, FadeIntensity, FadeGrayscale);
 
     /// <summary>Remembers the style of one kind, chosen in a scene with the given DPI.</summary>
@@ -88,6 +94,8 @@ public sealed record EditorPreferences(
         && Sketch == other.Sketch
         && ArrowBend == other.ArrowBend
         && SaveFolder == other.SaveFolder
+        && RotationCrop == other.RotationCrop
+        && ShowNorth == other.ShowNorth
         && Enum.GetValues<ShapeKind>().All(k => StyleDipFor(k) == other.StyleDipFor(k));
 
     public override int GetHashCode() => HashCode.Combine(Background, FadeIntensity, FadeGrayscale, Sketch, ArrowBend);
